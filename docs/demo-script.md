@@ -10,7 +10,7 @@ Every one of the sixteen functional requirements is shown at least once. The tab
 2. **Something waits in the queue.** Crawl one demo bank so **Admin → Requests** holds at least one new-card request and, if possible, a change request:
    `railway ssh -- node /app/apps/ingest/dist/main.js --bank <slug>` (see [runbook](runbook.md#re-run-a-crawl)). A crawl takes several minutes: never start one live.
 3. **Accounts:** a visitor account that is already verified (for the shortlist), and the admin account. Sign both out. Have the passwords in a password manager, not on screen.
-4. **Browser:** a clean profile, zoom 125%, two tabs: `https://<production-domain>/ar` and `https://<production-domain>/en/admin/login`. Turn off notifications. Have the phone (or devtools mobile view) ready for the comparison table.
+4. **Browser:** a clean profile, zoom 125%, two tabs: `https://siftcards.app/ar` and `https://siftcards.app/en/admin/login`. Turn off notifications. Have the phone (or devtools mobile view) ready for the comparison table.
 5. **Fallback:** screenshots of every step in `sift-screenshots/` in case the network fails. Say so if you switch to them.
 
 ## The script

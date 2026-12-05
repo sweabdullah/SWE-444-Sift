@@ -53,7 +53,7 @@ Never commit real values. They go in Vercel (Project → Settings → Environmen
 
 | Variable               | Preview                                    | Production                                | Secret?                  | Notes                                                                    |
 | ---------------------- | ------------------------------------------ | ----------------------------------------- | ------------------------ | ------------------------------------------------------------------------ |
-| `NEXT_PUBLIC_SITE_URL` | optional (preview URL)                     | `https://<production-domain>`             | No (shipped to browsers) | No trailing slash. Inlined at build time, so redeploy after changing it. |
+| `NEXT_PUBLIC_SITE_URL` | optional (preview URL)                     | `https://siftcards.app`                   | No (shipped to browsers) | No trailing slash. Inlined at build time, so redeploy after changing it. |
 | `DATABASE_URL`         | pooled URL of the **preview/dev** database | pooled URL of the **production** database | Yes                      | Needed once SFT-6 (Prisma) lands. Keep `?sslmode=require`.               |
 | `AUTH_SECRET`          | random, preview-only                       | random, different from preview            | Yes                      | Needed once accounts land. `openssl rand -base64 32`.                    |
 
@@ -97,9 +97,9 @@ Tick each step in the SFT-9 PR or Linear issue as you go.
     - GitHub → Actions → latest _Deploy_ run on `main` → summary line `Production is now commit <sha>`
     - `npx vercel@62.0.0 inspect <production-url>` prints the deployment's metadata, including the `commit` meta field
 14. **Rollback:** in Vercel → Deployments, open the last good production deployment → **Instant Rollback** (on Hobby you may only be able to roll back to the immediately previous one). After a rollback, Vercel stops moving the production domain automatically, so once the fix ships use **Promote** (or undo the rollback) on the new deployment. For anything older, `git revert` the bad commit on a branch, open a PR and merge it. That deploys through the normal path. Rolling back code doesn't roll back the database, so see step 12.
-15. **Verify from outside the team network:** on a phone using mobile data (not campus or home Wi-Fi), open `https://<production-domain>/ar`.
+15. **Verify from outside the team network:** on a phone using mobile data (not campus or home Wi-Fi), open `https://siftcards.app/ar`.
     - The page loads, and the Arabic text reads right-to-left.
-    - From any terminal: `curl -s https://<production-domain>/ar | grep -o '<html[^>]*>'` should show `lang="ar"` and `dir="rtl"`. `/en` should show `lang="en"` and `dir="ltr"`.
+    - From any terminal: `curl -s https://siftcards.app/ar | grep -o '<html[^>]*>'` should show `lang="ar"` and `dir="rtl"`. `/en` should show `lang="en"` and `dir="ltr"`.
     - Paste the production URL, the commit SHA from step 13 and the curl output into the SFT-9 Linear issue. These are the evidence for its acceptance criteria.
 
 ## Keeping Actions minutes under control
@@ -192,7 +192,7 @@ Watch logs in the dashboard (`ingest-worker` → Deployments → View logs) or w
 2. **SFT-52: a long-lived process with no request timeout.** The log shows `worker.started` with the schedule and `nextRun`, then a `run.started` / `banks.checked` / `run.completed` group at each tick, from the same `deploymentId`, hour after hour. The deployment stays **Active** with no restarts.
 3. **SFT-52: a ten-minute crawl completes on the worker.** Add the variable `INGEST_SMOKE_MINUTES=10` and deploy. Right after `worker.started` the worker runs the smoke job through the same runner a crawl uses: `smoke.started`, a `smoke.heartbeat` every 30 s (`elapsedS` 30 … 600), then `smoke.completed` and `run.completed` with `durationMs` ≈ 600000. A scheduled tick that falls inside those ten minutes is logged as `tick.skipped` with `overlap: true`, which also shows the overlap guard. Delete the variable afterwards and deploy again. To run it without redeploying: `railway ssh -- node /app/apps/ingest/dist/smoke-long.js --minutes 10`.
 4. **SFT-52: either service can be redeployed without affecting the other.**
-   - Worker → web: note the time of the latest Vercel production deployment, then on Railway use the latest deployment's 3-dot menu → **Redeploy**. In the old deployment's log you see `shutdown.started` → `scheduler.stopped` → `shutdown.complete` (`exitCode: 0`); the new one logs `browser.check.ok` and `worker.started`. Vercel shows no new deployment and `https://<production-domain>/ar` keeps working throughout.
+   - Worker → web: note the time of the latest Vercel production deployment, then on Railway use the latest deployment's 3-dot menu → **Redeploy**. In the old deployment's log you see `shutdown.started` → `scheduler.stopped` → `shutdown.complete` (`exitCode: 0`); the new one logs `browser.check.ok` and `worker.started`. Vercel shows no new deployment and `https://siftcards.app/ar` keeps working throughout.
    - Web → worker: re-run the _Deploy_ workflow on `main` (`workflow_dispatch`). When Vercel's new production deployment is live, the Railway deployment is unchanged: same deployment, still Active, no new `worker.started` line.
    - Path filter: merge a PR that only changes `apps/web/**` or `docs/**`. no new worker deployment appears on Railway.
 

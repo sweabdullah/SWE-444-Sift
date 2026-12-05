@@ -29,7 +29,7 @@ The tests run against a real in-memory PostgreSQL (PGlite) with every migration 
 
 This needs a person with access to the domain and the Vercel project.
 
-1. **A domain we control.** Email cannot be authenticated from `*.vercel.app`, because we cannot add DNS records to Vercel's domain. Buy or use a domain, and use a subdomain for sending, for example `mail.sift-example.com`, so its reputation is separate from the website's.
+1. **A domain we control.** Email cannot be authenticated from `*.vercel.app`, because we cannot add DNS records to Vercel's domain. Buy or use a domain, and use a subdomain for sending, for example `mail.sift-example.com`, so its reputation is separate from the website's. Production sends from `siftcards.app` itself, verified in Resend with its DKIM, SPF and bounce records.
 2. **Resend account.** Create an account at resend.com. Under Domains, add the sending subdomain. Resend lists DNS records to add at the domain's DNS provider:
    - **SPF**: a TXT record that lists who may send for the domain.
    - **DKIM**: a TXT record with Resend's public key. Each email is signed with the matching private key.
@@ -41,10 +41,10 @@ This needs a person with access to the domain and the Vercel project.
 
 3. **API key.** In Resend, create an API key with "Sending access" only. In Vercel, go to Project, then Settings, then Environment Variables, and add these for Production:
    - `RESEND_API_KEY` = the key. Never commit it.
-   - `EMAIL_FROM` = `Sift <notifications@mail.sift-example.com>`.
+   - `EMAIL_FROM` = `Sift <notifications@siftcards.app>` in production.
    - `NEXT_PUBLIC_SITE_URL` = the public site address. Links in emails use it.
    - `CRON_SECRET` = the output of `openssl rand -base64 32`. Vercel Cron sends it to the digest endpoint, and the endpoint refuses calls without it.
-4. **Webhook.** In Resend, under Webhooks, add the endpoint `https://<site>/api/email/webhook` with the events `email.bounced` and `email.complained`. Copy its signing secret into Vercel as `RESEND_WEBHOOK_SECRET`.
+4. **Webhook.** In Resend, under Webhooks, add the endpoint `https://siftcards.app/api/email/webhook` with the events `email.bounced` and `email.complained`. Copy its signing secret into Vercel as `RESEND_WEBHOOK_SECRET`.
 5. **Redeploy**, then check:
    - Register with a real inbox. The confirmation email arrives in the inbox, not spam. In Gmail, "Show original" should say `SPF: PASS`, `DKIM: PASS` and `DMARC: PASS`.
    - In Vercel, under Settings, then Cron Jobs, `/api/cron/digest` is listed. "Run" it once. The function log shows `[digest] {...}`.
