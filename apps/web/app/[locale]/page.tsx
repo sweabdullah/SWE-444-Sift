@@ -10,8 +10,14 @@ import { CardActions } from "@/components/CardActions";
 import { CompareTray } from "@/components/CompareTray";
 import { Riyal } from "@/components/Riyal";
 import { cardHref } from "@/lib/catalogue";
-import { loadCataloguePage } from "@/lib/catalogue-page";
-import { hasActiveFilters, parseFilters, type SearchParams } from "@/lib/filters";
+import { findFilterRecoveries, loadCataloguePage } from "@/lib/catalogue-page";
+import {
+  catalogueHref,
+  hasActiveFilters,
+  parseFilters,
+  withoutFilter,
+  type SearchParams,
+} from "@/lib/filters";
 import { getTranslator, isLocale } from "@/lib/i18n";
 import { parsePage } from "@/lib/pagination";
 import { clearFiltersHref, parseSort } from "@/lib/sort";
@@ -58,6 +64,9 @@ export default async function HomePage({
       loadCataloguePage(locale, filters, sort, requestedPage),
       loadSelectionState(locale),
     ]);
+  // Nothing matched: find which filter to name and offer to remove (SFT-24).
+  const recoveries =
+    filtered && catalogue.total === 0 ? await findFilterRecoveries(locale, filters) : [];
   const returnTo = currentPath(`/${locale}`, query);
   const cards = catalogue.items;
 
@@ -101,7 +110,14 @@ export default async function HomePage({
             {t(`catalogue.sortNote.${sort}`)}
           </p>
 
-          <CatalogueFiltersForm locale={locale} filters={filters} sort={sort} />
+          {/* Keyed by the view it shows, so Back and Forward (client-side navigations) remount the
+              form with that view's values instead of keeping what was typed before (SFT-34). */}
+          <CatalogueFiltersForm
+            key={catalogueHref(locale, filters, sort)}
+            locale={locale}
+            filters={filters}
+            sort={sort}
+          />
 
           <CompareTray locale={locale} t={t} compared={selection.compared} returnTo={returnTo} />
 
@@ -126,6 +142,37 @@ export default async function HomePage({
               <p className="text-start">
                 {filtered ? t("catalogue.filters.noMatch") : t("catalogue.empty")}
               </p>
+              {recoveries[0] && recoveries[0].count > 0 && (
+                <p className="text-start">
+                  {t("catalogue.filters.noMatchCause", {
+                    filter: t(`catalogue.filters.kind.${recoveries[0].kind}`),
+                  })}
+                </p>
+              )}
+              {recoveries.length > 0 && recoveries.every((r) => r.count === 0) && (
+                <p className="text-start text-platinum-deep">
+                  {t("catalogue.filters.noMatchCombined")}
+                </p>
+              )}
+              {recoveries.some((r) => r.count > 0) && (
+                <ul className="flex flex-col items-start gap-2">
+                  {recoveries
+                    .filter((r) => r.count > 0)
+                    .map((r) => (
+                      <li key={r.kind}>
+                        <Link
+                          href={catalogueHref(locale, withoutFilter(filters, r.kind), sort)}
+                          className="text-start underline underline-offset-4"
+                        >
+                          {t("catalogue.filters.removeOne", {
+                            filter: t(`catalogue.filters.kind.${r.kind}`),
+                            count: r.count,
+                          })}
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              )}
               {filtered && (
                 <Link
                   href={clearFiltersHref(locale, sort)}
