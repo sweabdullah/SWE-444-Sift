@@ -86,7 +86,17 @@
       "shariaLegend": "Sharia compliance",
       "shariaLabel": "Sharia-compliant cards only",
       "shariaHint": "Shows only cards the bank publishes as Sharia-compliant. Cards where the bank does not say are left out.",
-      "unknownSharia": "Cards hidden because the bank does not state Sharia compliance: {count}"
+      "unknownSharia": "Cards hidden because the bank does not state Sharia compliance: {count}",
+      "noMatchCause": "The {filter} filter rules out every card that matches your other choices.",
+      "noMatchCombined": "No single filter is the cause: removing any one of them still shows no cards. Try clearing several.",
+      "removeOne": "Remove only the {filter} filter ({count} cards)",
+      "kind": {
+        "search": "search",
+        "reward": "reward type",
+        "fee": "annual fee",
+        "income": "minimum income",
+        "sharia": "Sharia-compliant"
+      }
     }
   },
   "cardDetail": {

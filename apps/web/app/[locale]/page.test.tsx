@@ -158,3 +158,65 @@ describe("catalogue to detail navigation", () => {
     }
   }
 });
+
+describe("SFT-24: recovering from filters that match nothing", () => {
+  /** 0 cards with every filter; `withoutReward` cards once the reward filter alone is removed. */
+  function serveEmptyUnlessRewardRemoved(withoutReward: number, withoutFee = 0) {
+    vi.mocked(findCatalogueCards).mockResolvedValue([]);
+    vi.mocked(countCatalogueCards).mockImplementation(async (_locale, filters) => {
+      if (filters.rewardTypes.length === 0 && filters.feeMax !== null) return withoutReward;
+      if (filters.rewardTypes.length > 0 && filters.feeMax === null) return withoutFee;
+      return 0;
+    });
+  }
+
+  for (const locale of ["ar", "en"] as const) {
+    it(`names the most restrictive filter and removes only it in ${locale}`, async () => {
+      const t = getTranslator(locale);
+      serveEmptyUnlessRewardRemoved(5, 2);
+      const html = renderToStaticMarkup(
+        await HomePage({
+          params: Promise.resolve({ locale }),
+          searchParams: Promise.resolve({ reward: "miles", feeMax: "0", sort: "fee" }),
+        }),
+      );
+      const reward = t("catalogue.filters.kind.reward");
+      expect(html).toContain(
+        t("catalogue.filters.noMatchCause", { filter: reward }).replace(/"/g, "&quot;"),
+      );
+      // Remove the reward filter: the fee filter and the sort stay.
+      expect(html).toContain(`href="/${locale}?feeMax=0&amp;sort=fee"`);
+      // Remove the fee filter instead: the reward filter and the sort stay.
+      expect(html).toContain(`href="/${locale}?reward=miles&amp;sort=fee"`);
+      // The reward filter (5 cards) is offered before the fee filter (2 cards).
+      expect(html.indexOf("feeMax=0&amp;sort=fee")).toBeLessThan(
+        html.indexOf("reward=miles&amp;sort=fee"),
+      );
+      // Clearing everything is still there.
+      expect(html).toContain(`href="/${locale}?sort=fee"`);
+    });
+  }
+
+  it("says no single filter is the cause when removing any one still shows nothing", async () => {
+    const t = getTranslator("en");
+    serveEmptyUnlessRewardRemoved(0, 0);
+    const html = renderToStaticMarkup(
+      await HomePage({
+        params: Promise.resolve({ locale: "en" }),
+        searchParams: Promise.resolve({ reward: "miles", feeMax: "0" }),
+      }),
+    );
+    expect(html).toContain(t("catalogue.filters.noMatchCombined"));
+    expect(html).not.toContain("Remove only");
+  });
+
+  it("does not look for a cause when cards match", async () => {
+    vi.mocked(countCatalogueCards).mockResolvedValue(1);
+    vi.mocked(findCatalogueCards).mockResolvedValue([]);
+    await HomePage({
+      params: Promise.resolve({ locale: "en" }),
+      searchParams: Promise.resolve({ reward: "miles" }),
+    });
+    expect(countCatalogueCards).toHaveBeenCalledTimes(1);
+  });
+});

@@ -1,6 +1,7 @@
 // Type-only imports: this module and its tests never load the Prisma client.
 import type { CatalogueFilterInput, RewardType } from "@sift/db";
 import { normalizeSearch } from "./search";
+import { SORT_PARAM, type CatalogueSort } from "./sort";
 
 /**
  * The reward types a visitor can filter by, in display order. One list for both locales: the
@@ -134,4 +135,60 @@ export function toCatalogueFilters(filters: CatalogueFilters): CatalogueFilterIn
     income: filters.income,
     sharia: filters.sharia,
   };
+}
+
+/** The filters a visitor can switch on, one per fieldset of the filter form. */
+export const FILTER_KINDS = ["search", "reward", "fee", "income", "sharia"] as const;
+
+export type FilterKind = (typeof FILTER_KINDS)[number];
+
+/** The filters that narrow the catalogue right now, in form order. */
+export function activeFilterKinds(filters: CatalogueFilters): FilterKind[] {
+  const active: Record<FilterKind, boolean> = {
+    search: normalizeSearch(filters.search).length > 0,
+    reward: filters.rewardTypes.length > 0,
+    fee: hasFeeFilter(filters),
+    income: hasIncomeFilter(filters),
+    sharia: hasShariaFilter(filters),
+  };
+  return FILTER_KINDS.filter((kind) => active[kind]);
+}
+
+/** The same filters with one of them switched off (SFT-24: clear one filter, keep the others). */
+export function withoutFilter(filters: CatalogueFilters, kind: FilterKind): CatalogueFilters {
+  switch (kind) {
+    case "search":
+      return { ...filters, search: "" };
+    case "reward":
+      return { ...filters, rewardTypes: [] };
+    case "fee":
+      return { ...filters, feeMin: null, feeMax: null };
+    case "income":
+      return { ...filters, income: null };
+    case "sharia":
+      return { ...filters, sharia: false };
+  }
+}
+
+/**
+ * The catalogue URL for a set of filters and a sort (SFT-34): the same query string the filter
+ * form submits, so `parseFilters` reads back exactly these filters. Always page 1. Parameters that
+ * are off are left out, so equal views share one URL.
+ */
+export function catalogueHref(
+  locale: string,
+  filters: CatalogueFilters,
+  sort: CatalogueSort,
+): string {
+  const query = new URLSearchParams();
+  const search = filters.search.trim();
+  if (search) query.set(FILTER_PARAMS.search, search);
+  for (const type of filters.rewardTypes) query.append(FILTER_PARAMS.reward, type);
+  if (filters.feeMin !== null) query.set(FILTER_PARAMS.feeMin, String(filters.feeMin));
+  if (filters.feeMax !== null) query.set(FILTER_PARAMS.feeMax, String(filters.feeMax));
+  if (filters.income !== null) query.set(FILTER_PARAMS.income, String(filters.income));
+  if (filters.sharia) query.set(FILTER_PARAMS.sharia, "1");
+  if (sort !== "default") query.set(SORT_PARAM, sort);
+  const text = query.toString();
+  return text ? `/${locale}?${text}` : `/${locale}`;
 }

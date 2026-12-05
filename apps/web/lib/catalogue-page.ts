@@ -8,6 +8,9 @@ import {
 import type { Locale } from "@sift/schema";
 import { toCardItems, type CardListItem } from "./catalogue";
 import {
+  activeFilterKinds,
+  withoutFilter,
+  type FilterKind,
   hasFeeFilter,
   hasIncomeFilter,
   hasShariaFilter,
@@ -62,4 +65,32 @@ export async function loadCataloguePage(
     unknownIncomeCount,
     unknownShariaCount,
   };
+}
+
+/** One way out of an empty result: switch off `kind` and `count` cards show (SFT-24). */
+export interface FilterRecovery {
+  kind: FilterKind;
+  count: number;
+}
+
+/**
+ * When the filters match no card: for each active filter, how many cards show with only that
+ * filter removed, most first. The first entry, if its count is above 0, is the most restrictive
+ * filter, the one to name in the empty state. Ties keep the form order. Only read when the result
+ * is empty, so a normal page view never pays for it.
+ */
+export async function findFilterRecoveries(
+  locale: Locale,
+  filters: CatalogueFilters,
+  db?: CatalogueDb,
+): Promise<FilterRecovery[]> {
+  const kinds = activeFilterKinds(filters);
+  const counts = await Promise.all(
+    kinds.map((kind) =>
+      countCatalogueCards(locale, toCatalogueFilters(withoutFilter(filters, kind)), db),
+    ),
+  );
+  return kinds
+    .map((kind, i) => ({ kind, count: counts[i] ?? 0 }))
+    .sort((a, b) => b.count - a.count);
 }

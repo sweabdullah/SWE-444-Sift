@@ -17,6 +17,9 @@ export function CatalogueFiltersForm({ locale, filters, sort }: Props) {
     <form
       method="get"
       action={`/${locale}`}
+      // The fields always show the view in the URL. Without this, Back restores whatever was
+      // typed before the last submit, so the form disagrees with the results (SFT-34).
+      autoComplete="off"
       aria-labelledby="filters-heading"
       className="flex flex-col gap-5 rounded-md border border-line bg-white p-5"
     >
