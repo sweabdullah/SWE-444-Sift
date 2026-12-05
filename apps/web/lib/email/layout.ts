@@ -58,7 +58,9 @@ export function heading(d: Dir, text: string): string {
 
 /** A link styled as a button (a table cell, which Outlook renders reliably). */
 export function button(d: Dir, href: string, label: string): string {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" dir="${d.dir}" align="${d.align}" style="margin:8px 0 24px;"><tr><td dir="${d.dir}" style="border-radius:6px;background:${COLORS.button};"><a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 24px;font-family:${FONT};font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;">${escapeHtml(label)}</a></td></tr></table>`;
+  // A table with align="…" floats and lets the next paragraph wrap beside it, so the button sits
+  // in a full-width row whose cell does the aligning instead.
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="${d.dir}" style="margin:8px 0 24px;"><tr><td dir="${d.dir}" align="${d.align}"><table role="presentation" cellpadding="0" cellspacing="0" border="0" dir="${d.dir}"><tr><td dir="${d.dir}" style="border-radius:6px;background:${COLORS.button};"><a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 24px;font-family:${FONT};font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;">${escapeHtml(label)}</a></td></tr></table></td></tr></table>`;
 }
 
 export function link(href: string, label: string): string {
