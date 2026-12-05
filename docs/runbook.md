@@ -17,7 +17,7 @@ What to do when something needs doing in production: deploy, roll back, rotate a
 **Web app.** Merge a pull request into `main`. The `ci` workflow runs; when it passes, the deploy workflow applies database migrations (`prisma migrate deploy` with `PROD_DIRECT_URL`), runs the catalogue seed (a no-op once data exists) and deploys to Vercel production. Nothing else to do. Check:
 
 1. GitHub → Actions → the _Deploy_ run on your merge commit is green.
-2. Open `https://<production-domain>/ar` and `/en`. Both load and show the catalogue.
+2. Open `https://siftcards.app/ar` and `/en`. Both load and show the catalogue.
 
 To redeploy without a code change: GitHub → Actions → _Deploy_ → **Run workflow** on `main`.
 
