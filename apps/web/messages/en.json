@@ -297,7 +297,9 @@
       "pagination": "Crawl run pages",
       "previousPage": "Previous page",
       "nextPage": "Next page",
-      "pageStatus": "Page {page} of {total}"
+      "pageStatus": "Page {page} of {total}",
+      "onlyFailed": "Showing only: failed and suspect runs",
+      "showAll": "Show every run"
     },
     "identityNav": "Card URL matches",
     "identity": {
@@ -435,7 +437,9 @@
         "notOfficialSource": "This card can't be published: its source link must be on one of the bank's registered official sites. Edit the card to fix the link.",
         "notFound": "That card no longer exists."
       },
-      "statusHint": "Archived cards stay here so they can be restored."
+      "statusHint": "Archived cards stay here so they can be restored.",
+      "onlyStatus": "Showing only: {status}",
+      "showAll": "Show all cards"
     },
     "banks": {
       "heading": "Banks",
@@ -615,7 +619,12 @@
         "reject": "Reject withdrawal",
         "approved": "Withdrawal approved. The card is archived and no longer public.",
         "rejected": "Withdrawal rejected. The card stays published."
-      }
+      },
+      "group": {
+        "new": "Showing only: new cards",
+        "changes": "Showing only: changes and withdrawals"
+      },
+      "showAll": "Show every request"
     },
     "changeReview": {
       "heading": "Review card changes",
@@ -655,7 +664,24 @@
         "condition": "Condition"
       }
     },
-    "changesNav": "Change reviews"
+    "changesNav": "Change reviews",
+    "overview": {
+      "heading": "What needs attention",
+      "published": "Published cards",
+      "publishedHint": "Live on the public site",
+      "newRequests": "New cards to review",
+      "newRequestsHint": "Found by the crawler, failed extractions included",
+      "changes": "Flagged changes",
+      "changesHint": "Changes and possible withdrawals of published cards",
+      "failedRuns": "Failed crawl runs",
+      "failedRunsHint": "Failed or stopped by the guard, last {days} days",
+      "open": "Open the list",
+      "failedAlert": "Crawl runs failed in the last {days} days",
+      "failedAlertMore": "Showing the newest {shown} of {total}.",
+      "allFailed": "See every failed run",
+      "inspect": "Inspect",
+      "errors": "Errors: {count}"
+    }
   },
   "compare": {
     "add": "Add to comparison",

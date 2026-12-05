@@ -20,6 +20,7 @@ import {
   findBankCardIdentities,
 } from "./card-identity.js";
 import { prisma } from "./client.js";
+import { requestGroupWhere, type RequestGroup } from "./dashboard.js";
 import { readPublishedDraft } from "./published-draft.js";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -164,16 +165,18 @@ export type QueueOrder = "oldest" | "newest";
 
 /**
  * The review queue (S-46): requests waiting for an administrator, failed extractions included,
- * with their source URL, extraction time and originating crawl run. Filter by bank; sort by age.
+ * with their source URL, extraction time and originating crawl run. Filter by bank and by group
+ * (new cards, or changes and withdrawals: SFT-68); sort by age.
  */
 export async function listPendingRequests(
-  options: { bankId?: string; order?: QueueOrder } = {},
+  options: { bankId?: string; order?: QueueOrder; group?: RequestGroup } = {},
   db: Db = prisma,
 ) {
   const rows = await db.pendingRequest.findMany({
     where: {
       status: { in: ["pending", "failed_validation"] },
       ...(options.bankId ? { bankId: options.bankId } : {}),
+      ...(options.group ? requestGroupWhere(options.group) : {}),
     },
     orderBy: [{ createdAt: options.order === "newest" ? "desc" : "asc" }, { id: "asc" }],
     select: {

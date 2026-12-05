@@ -20,16 +20,36 @@ export default async function CrawlRunsPage({
   if (!isLocale(locale)) notFound();
   await requireAdminPage(locale);
   const copy = getMessages(locale).admin.crawlRuns;
-  const requested = parsePage(await searchParams);
-  const window = pageWindow(await countCrawlRuns(), requested, 20);
-  const runs = await listCrawlRuns(window);
+  const query = await searchParams;
+  const requested = parsePage(query);
+  // ?status=failed: failed and suspect runs only (SFT-68, the dashboard's failed-run count).
+  const failedOnly = query.status === "failed";
+  const window = pageWindow(await countCrawlRuns(undefined, { failedOnly }), requested, 20);
+  const runs = await listCrawlRuns(window, undefined, { failedOnly });
   const path = `/${locale}/admin/crawl-runs`;
+  const pageHref = (page: number) => {
+    const search = new URLSearchParams();
+    if (failedOnly) search.set("status", "failed");
+    if (page > 1) search.set("page", String(page));
+    const text = search.toString();
+    return text ? `${path}?${text}` : path;
+  };
 
   return (
     <section aria-labelledby="runs-heading" className="flex flex-col gap-5">
       <h1 id="runs-heading" className="text-title font-bold">
         {copy.heading}
       </h1>
+      {failedOnly && (
+        <p className="flex flex-wrap items-center gap-3 text-start">
+          <span className="rounded-sm border border-line px-2 py-1 text-label">
+            {copy.onlyFailed}
+          </span>
+          <Link className={textLink} href={path}>
+            {copy.showAll}
+          </Link>
+        </p>
+      )}
       {runs.length === 0 ? (
         <p className="rounded-md border border-line bg-white p-6">{copy.empty}</p>
       ) : (
@@ -58,11 +78,7 @@ export default async function CrawlRunsPage({
       {window.pageCount > 1 && (
         <nav aria-label={copy.pagination} className="flex flex-wrap items-center gap-4">
           {window.page > 1 && (
-            <Link
-              rel="prev"
-              href={window.page === 2 ? path : `${path}?page=${window.page - 1}`}
-              className={secondaryButton}
-            >
+            <Link rel="prev" href={pageHref(window.page - 1)} className={secondaryButton}>
               {copy.previousPage}
             </Link>
           )}
@@ -72,7 +88,7 @@ export default async function CrawlRunsPage({
               .replace("{total}", formatNumber(window.pageCount, locale))}
           </p>
           {window.page < window.pageCount && (
-            <Link rel="next" href={`${path}?page=${window.page + 1}`} className={secondaryButton}>
+            <Link rel="next" href={pageHref(window.page + 1)} className={secondaryButton}>
               {copy.nextPage}
             </Link>
           )}

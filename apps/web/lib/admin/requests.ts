@@ -9,6 +9,7 @@ import {
   saveReviewProgress,
   type PendingRequestDetail,
   type QueueOrder,
+  type RequestGroup,
 } from "@sift/db";
 import {
   EXTRACTED_SCALAR_FIELDS,
@@ -22,9 +23,17 @@ import { saveCard, type SaveCardResult } from "./cards";
 
 export { findPendingRequest, findWithdrawalRequest, rejectPendingRequest, saveReviewProgress };
 
-/** The queue, newest or oldest first, optionally for one bank (S-46). */
-export function loadQueue(bankId: string | undefined, order: QueueOrder) {
-  return listPendingRequests({ bankId, order });
+/**
+ * The queue, newest or oldest first, optionally for one bank (S-46) and one group: new cards, or
+ * changes and withdrawals of published cards (SFT-68, the dashboard's links).
+ */
+export function loadQueue(bankId: string | undefined, order: QueueOrder, group?: RequestGroup) {
+  return listPendingRequests({ bankId, order, group });
+}
+
+/** Read the queue's group filter from the query string; anything else means every request. */
+export function parseRequestGroup(value: string | undefined): RequestGroup | undefined {
+  return value === "new" || value === "changes" ? value : undefined;
 }
 
 export function listBanksWithRequests() {
