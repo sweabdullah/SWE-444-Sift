@@ -5,6 +5,7 @@
  */
 import type { CrawlTrigger, Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "./client.js";
+import { FAILED_RUN_WHERE } from "./dashboard.js";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -30,13 +31,19 @@ const newestFirst: Prisma.CrawlRunOrderByWithRelationInput[] = [
   { id: "desc" },
 ];
 
-export function countCrawlRuns(db: Db = prisma) {
-  return db.crawlRun.count();
+/** `failedOnly`: only failed and suspect runs (SFT-68, the dashboard's failed-run count). */
+export function countCrawlRuns(db: Db = prisma, options: { failedOnly?: boolean } = {}) {
+  return db.crawlRun.count({ where: options.failedOnly ? FAILED_RUN_WHERE : {} });
 }
 
 /** Keep detailed error payloads off the paginated history query. */
-export function listCrawlRuns(window: { offset: number; limit: number }, db: Db = prisma) {
+export function listCrawlRuns(
+  window: { offset: number; limit: number },
+  db: Db = prisma,
+  options: { failedOnly?: boolean } = {},
+) {
   return db.crawlRun.findMany({
+    where: options.failedOnly ? FAILED_RUN_WHERE : {},
     select: runSummary,
     orderBy: newestFirst,
     skip: window.offset,

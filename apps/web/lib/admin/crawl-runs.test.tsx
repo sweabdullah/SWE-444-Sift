@@ -54,6 +54,8 @@ it("shows saved statistics and links with a bounded, clamped page", async () => 
   const html = renderToStaticMarkup(await history("en", "999"));
   expect(mocks.listCrawlRuns).toHaveBeenCalledWith(
     expect.objectContaining({ offset: 20, limit: 20 }),
+    undefined,
+    { failedOnly: false },
   );
   expect(html).toContain("Test Bank");
   expect(html).toContain("Failed");

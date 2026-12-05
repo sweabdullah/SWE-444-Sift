@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdminPage } from "@/lib/admin/access";
-import { listBanksWithRequests, loadQueue } from "@/lib/admin/requests";
+import { listBanksWithRequests, loadQueue, parseRequestGroup } from "@/lib/admin/requests";
 import { formatDate } from "@/lib/format";
 import { getMessages, isLocale } from "@/lib/i18n";
 import { inputStyle, secondaryButton, textLink } from "@/components/auth/styles";
@@ -30,6 +30,7 @@ export default async function RequestsPage({
     approved?: string;
     rejected?: string;
     withdrawal?: string;
+    group?: string;
   }>;
 }) {
   const { locale } = await params;
@@ -38,8 +39,9 @@ export default async function RequestsPage({
   const copy = getMessages(locale).admin.requests;
   const query = await searchParams;
   const order = query.order === "newest" ? "newest" : "oldest";
+  const group = parseRequestGroup(query.group);
   const [rows, banks] = await Promise.all([
-    loadQueue(query.bank || undefined, order),
+    loadQueue(query.bank || undefined, order, group),
     listBanksWithRequests(),
   ]);
   const notice =
@@ -64,7 +66,18 @@ export default async function RequestsPage({
           {notice}
         </p>
       )}
+      {group && (
+        <p className="flex flex-wrap items-center gap-3 text-start">
+          <span className="rounded-sm border border-line px-2 py-1 text-label">
+            {copy.group[group]}
+          </span>
+          <Link className={textLink} href={`/${locale}/admin/requests`}>
+            {copy.showAll}
+          </Link>
+        </p>
+      )}
       <form method="get" className="flex flex-wrap items-end gap-4">
+        {group && <input type="hidden" name="group" value={group} />}
         <label className="flex flex-col gap-1 text-label font-medium">
           {copy.filterBank}
           <select name="bank" defaultValue={query.bank ?? ""} className={inputStyle}>

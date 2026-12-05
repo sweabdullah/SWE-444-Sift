@@ -94,4 +94,11 @@ export {
   type WithdrawalRequestDetail,
 } from "./reconcile.js";
 
+export {
+  DASHBOARD_CYCLE_DAYS,
+  loadAdminDashboard,
+  type AdminDashboard,
+  type RequestGroup,
+} from "./dashboard.js";
+
 export * from "@prisma/client";

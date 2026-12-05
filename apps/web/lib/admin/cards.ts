@@ -1,5 +1,5 @@
 import "server-only";
-import { Prisma, prisma, type Locale } from "@sift/db";
+import { Prisma, prisma, type CardStatus, type Locale } from "@sift/db";
 import {
   canonicalCardUrl,
   isOfficialSourceUrl,
@@ -10,9 +10,13 @@ import {
   type CardFormValues,
 } from "@sift/schema";
 
-/** Every card, in every status, for the admin list. Drafts and archived cards included. */
-export async function listCardsForAdmin(locale: Locale) {
+/**
+ * Every card, in every status, for the admin list. Drafts and archived cards included. `status`
+ * narrows it to one status (SFT-68: the dashboard's published-card count links here).
+ */
+export async function listCardsForAdmin(locale: Locale, status?: CardStatus) {
   const rows = await prisma.card.findMany({
+    where: status ? { status } : {},
     orderBy: [{ updatedAt: "desc" }],
     select: {
       id: true,
@@ -29,6 +33,11 @@ export async function listCardsForAdmin(locale: Locale) {
     name: row.translations[0]?.name ?? null,
     bankName: locale === "ar" ? row.bank.nameAr : row.bank.nameEn,
   }));
+}
+
+/** Read the card list's status filter from the query string; anything else means every status. */
+export function parseCardStatus(value: string | undefined): CardStatus | undefined {
+  return value === "draft" || value === "published" || value === "archived" ? value : undefined;
 }
 
 export type AdminCardRow = Awaited<ReturnType<typeof listCardsForAdmin>>[number];

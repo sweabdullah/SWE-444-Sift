@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdminPage } from "@/lib/admin/access";
-import { listCardsForAdmin, statusChangesFor } from "@/lib/admin/cards";
+import { listCardsForAdmin, parseCardStatus, statusChangesFor } from "@/lib/admin/cards";
 import { changeCardStatusAction } from "./actions";
 import { getMessages, isLocale } from "@/lib/i18n";
 import { primaryButton, secondaryButton, textLink } from "@/components/auth/styles";
@@ -15,20 +15,21 @@ export default async function AdminCardsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ saved?: string; changed?: string; refused?: string }>;
+  searchParams: Promise<{ saved?: string; changed?: string; refused?: string; status?: string }>;
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   await requireAdminPage(locale);
   const copy = getMessages(locale).admin.cards;
-  const { saved, changed, refused } = await searchParams;
+  const { saved, changed, refused, status: statusParam } = await searchParams;
+  const status = parseCardStatus(statusParam);
   const changedNote =
     changed === "publish" || changed === "archive" || changed === "restore"
       ? copy.changed[changed]
       : null;
   const refusedNote =
     refused === "notOfficialSource" || refused === "notFound" ? copy.refused[refused] : null;
-  const cards = await listCardsForAdmin(locale);
+  const cards = await listCardsForAdmin(locale, status);
 
   return (
     <section aria-labelledby="cards-heading" className="flex flex-col gap-5">
@@ -44,6 +45,16 @@ export default async function AdminCardsPage({
           {copy.newCard}
         </Link>
       </div>
+      {status && (
+        <p className="flex flex-wrap items-center gap-3 text-start">
+          <span className="rounded-sm border border-line px-2 py-1 text-label">
+            {copy.onlyStatus.replace("{status}", copy.status[status])}
+          </span>
+          <Link className={textLink} href={`/${locale}/admin/cards`}>
+            {copy.showAll}
+          </Link>
+        </p>
+      )}
       {(saved || changedNote) && (
         <p role="status" className="rounded-md border border-line bg-white p-4 text-start">
           {changedNote ?? copy.saved}
