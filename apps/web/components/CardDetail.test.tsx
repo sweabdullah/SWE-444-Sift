@@ -113,7 +113,8 @@ describe("card detail content", () => {
         ],
       };
       const html = renderToStaticMarkup(<CardDetail card={unknown} locale={locale} />);
-      expect(html.match(new RegExp(t("catalogue.notPublished"), "g"))).toHaveLength(12);
+      // 12 in the sections, plus the annual fee and minimum income "at a glance" at the top.
+      expect(html.match(new RegExp(t("catalogue.notPublished"), "g"))).toHaveLength(14);
       expect(html).not.toContain("data-riyal");
     });
 
