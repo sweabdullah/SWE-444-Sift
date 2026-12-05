@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { contentHash } from "@sift/db";
 import {
   collapseCandidates,
   createBankCrawler,
@@ -109,6 +110,7 @@ function harness(overrides: Partial<BankCrawlerDeps> = {}, suspectReason?: strin
     identityKey: (url: string) => url,
     plan: async () => ({
       skipKeys: new Set<string>(),
+      unchangedKeys: new Set<string>(),
       origin: "first_crawl",
     }),
     reconcile: async (input) => {
@@ -336,6 +338,7 @@ test("unchanged pages of known cards are not re-extracted; the rest say re-check
       reconciled.push(...input.found);
       return {
         skipKeys: new Set([`${HOST}/cards/gold`]),
+        unchangedKeys: new Set([`${HOST}/cards/gold`]),
         origin: "recheck",
       };
     },
@@ -352,6 +355,24 @@ test("unchanged pages of known cards are not re-extracted; the rest say re-check
   assert.ok(
     reconciled.every((f) => typeof f.contentHash === "string" && f.contentHash.length === 64),
   );
+  // S-49: the run records how many pages the pre-check spared.
+  assert.equal(h.finished[0]?.pagesSkipped, 1);
+});
+
+test("a draft card's page is skipped but not counted as spared by the pre-check", async () => {
+  const h = harness({
+    plan: async () => ({
+      skipKeys: new Set([`${HOST}/cards/gold`]),
+      unchangedKeys: new Set<string>(),
+      origin: "recheck",
+    }),
+  });
+  await createBankCrawler(h.deps)(bank, {
+    signal: new AbortController().signal,
+    log: createMemoryLogger(),
+  });
+  assert.equal(h.recorded.length, 1);
+  assert.equal(h.finished[0]?.pagesSkipped, 0);
 });
 
 test("a suspect run is closed as aborted_guard and alerts, with nothing else lost", async () => {
@@ -410,4 +431,43 @@ test("shutdown after extraction records failure without finalizing catalogue obs
   );
   assert.equal(h.finished[0]?.status, "failed");
   assert.equal(h.finished.length, 1);
+});
+
+test("S-49: the pre-check hash matches the stored source hash of the same page on another visit", async () => {
+  const visit = (token: string, stamp: string) =>
+    `<meta name="csrf-token" content="${token}"><!-- built ${stamp} --><h1>Gold credit card</h1><p>Annual fee SAR 500</p><footer>Rendered ${stamp}</footer>`;
+  const found: Array<{ url: string; duplicateUrls?: string[]; contentHash: string | null }> = [];
+  const base = harness();
+  const h = harness({
+    crawl: async (options) => {
+      const result = await base.deps.crawl(options);
+      return {
+        ...result,
+        pages: result.pages.map((p) =>
+          p.url === `${HOST}/cards/gold`
+            ? { ...p, html: visit("visit-2-token", "2026-12-06T03:00:01Z") }
+            : p,
+        ),
+      };
+    },
+    plan: async (input) => {
+      found.push(...input.found);
+      return { skipKeys: new Set(), unchangedKeys: new Set(), origin: "recheck" };
+    },
+  });
+  await createBankCrawler(h.deps)(bank, {
+    signal: new AbortController().signal,
+    log: createMemoryLogger(),
+  });
+  // The source was recorded on an earlier visit, with another token and other timestamps.
+  const stored = contentHash(visit("visit-1-token", "2026-11-28T10:41:07Z"));
+  const gold = found.find((f) =>
+    [f.url, ...(f.duplicateUrls ?? [])].includes(`${HOST}/cards/gold`),
+  );
+  assert.equal(gold?.contentHash, stored);
+  // A changed fee is still a change.
+  assert.notEqual(
+    contentHash(visit("visit-1-token", "2026-11-28T10:41:07Z").replace("500", "600")),
+    stored,
+  );
 });

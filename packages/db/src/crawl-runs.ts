@@ -11,6 +11,7 @@ type Db = PrismaClient | Prisma.TransactionClient;
 
 const runStats = {
   pagesFetched: true,
+  pagesSkipped: true,
   candidatesFound: true,
   requestsCreated: true,
   errorCount: true,
@@ -153,6 +154,8 @@ export interface FinishCrawlRun {
   candidatesFound: number;
   cardsFound: number;
   requestsCreated: number;
+  /** Card pages not re-extracted because their content hash was unchanged (S-49). */
+  pagesSkipped?: number;
   errors: CrawlRunError[];
   /** Why a failed run failed, in one line. */
   error?: string | null;
@@ -174,6 +177,7 @@ export async function finishCrawlRun(
       candidatesFound: result.candidatesFound,
       cardsFound: result.cardsFound,
       requestsCreated: result.requestsCreated,
+      pagesSkipped: result.pagesSkipped ?? 0,
       errorCount: result.errors.length,
       errors: result.errors.slice(0, MAX_RECORDED_ERRORS).map((e) => ({
         url: e.url,

@@ -22,7 +22,7 @@ import type {
   ReconcileResult,
 } from "@sift/db";
 import { createHash } from "node:crypto";
-import { cardPageKey } from "@sift/schema";
+import { cardPageKey, stableContent } from "@sift/schema";
 import {
   discoverCardPages,
   type CardPageClassifier,
@@ -110,9 +110,13 @@ export const MAX_EXTRACTIONS_PER_RUN = 60;
 
 export type PageOrigin = "first_crawl" | "recheck";
 
-/** The same hash @sift/db stores as source.content_hash for a recorded page. */
-function sha256(text: string): string {
-  return createHash("sha256").update(text).digest("hex");
+/**
+ * The same hash @sift/db stores as source.content_hash for a recorded page (contentHash): of the
+ * page's stable content, so timestamps and session tokens never make an unchanged page look
+ * changed (SFT-75 S-49).
+ */
+function pageHash(html: string): string {
+  return createHash("sha256").update(stableContent(html)).digest("hex");
 }
 
 function coverageProblem(crawl: CrawlResult, followUp = false): string | undefined {
@@ -182,6 +186,7 @@ export function createBankCrawler(deps: BankCrawlerDeps): CrawlForBank {
     let pagesFetched = 0;
     let candidatesFound = 0;
     let requestsCreated = 0;
+    let pagesSkipped = 0;
     let renderer: PageRenderer | undefined;
     const onEvent: CrawlOptions["onEvent"] = (event) => {
       if (event.type === "error" || event.type === "render_timeout")
@@ -245,11 +250,22 @@ export function createBankCrawler(deps: BankCrawlerDeps): CrawlForBank {
         found: candidates.map((c) => ({
           url: c.url,
           duplicateUrls: c.duplicateUrls,
-          contentHash: c.html === null ? null : sha256(c.html),
+          contentHash: c.html === null ? null : pageHash(c.html),
         })),
       };
       const planned = await deps.plan(evidence);
       const verified: string[] = [];
+      // S-49: pages the content-hash pre-check spares from extraction, recorded on the run.
+      pagesSkipped = inScope.filter(
+        (c) =>
+          c.html !== null &&
+          [c.url, ...c.duplicateUrls].some((u) => planned.unchangedKeys.has(deps.identityKey(u))),
+      ).length;
+      runLog.info("Content-hash pre-check", {
+        event: "precheck.finished",
+        unchanged: pagesSkipped,
+        toExtract: inScope.length - pagesSkipped,
+      });
 
       if (deps.extractor) {
         // A candidate can stand for several URLs of one page (S-43): skip it if any is a skip key.
@@ -288,6 +304,7 @@ export function createBankCrawler(deps: BankCrawlerDeps): CrawlForBank {
         ...evidence,
         stats: {
           pagesFetched,
+          pagesSkipped,
           candidatesFound,
           cardsFound: candidatesFound,
           requestsCreated,
@@ -325,6 +342,7 @@ export function createBankCrawler(deps: BankCrawlerDeps): CrawlForBank {
       await deps.finishRun(runId, {
         status: "failed",
         pagesFetched,
+        pagesSkipped,
         candidatesFound,
         cardsFound: candidatesFound,
         requestsCreated,

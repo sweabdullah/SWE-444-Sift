@@ -5,6 +5,7 @@ import type { Locale, Messages } from "@/lib/i18n";
 export const runMetrics = [
   "pagesFetched",
   "candidatesFound",
+  "pagesSkipped",
   "requestsCreated",
   "errorCount",
 ] as const;

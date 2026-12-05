@@ -11,6 +11,7 @@ import {
   newChangeReview,
   readChangeReview,
   readPendingPayload,
+  stableContent,
   type PendingPayload,
   type ReviewState,
 } from "@sift/schema";
@@ -25,8 +26,13 @@ import { readPublishedDraft } from "./published-draft.js";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
+/**
+ * The hash a page is recorded and compared by: sha256 of its stable content, with timestamps,
+ * tokens and other per-visit noise removed first (SFT-75 S-49, @sift/schema stableContent). The
+ * crawler's pre-check hashes fetched pages the same way, so an unchanged page always matches.
+ */
 export function contentHash(text: string): string {
-  return createHash("sha256").update(text).digest("hex");
+  return createHash("sha256").update(stableContent(text)).digest("hex");
 }
 
 export interface RecordExtractionInput {

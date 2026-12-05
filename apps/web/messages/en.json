@@ -281,6 +281,7 @@
       "metrics": {
         "pagesFetched": "Pages visited",
         "candidatesFound": "Candidates found",
+        "pagesSkipped": "Unchanged pages not re-extracted",
         "requestsCreated": "Requests created",
         "errorCount": "Error count"
       },

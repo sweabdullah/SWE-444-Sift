@@ -281,6 +281,7 @@
       "metrics": {
         "pagesFetched": "الصفحات المزارة",
         "candidatesFound": "الصفحات المرشحة",
+        "pagesSkipped": "صفحات لم تتغير ولم يُعَد استخراجها",
         "requestsCreated": "الطلبات المنشأة",
         "errorCount": "عدد الأخطاء"
       },

@@ -96,6 +96,7 @@ Filter Railway logs with `railway logs --filter "@event:<name>"`.
 | `worker.started`                       | Worker is up; shows the schedule and the next run            |
 | `banks.checked`                        | A tick looked at the banks; shows which were due             |
 | `discovery.finished`                   | A crawl found its candidate card pages                       |
+| `precheck.finished`                    | How many card pages were unchanged and not re-extracted      |
 | `cards.reconciled`                     | Cards refreshed, changed, absent; withdrawal requests raised |
 | `run.suspect`                          | The guard stopped a run (see above)                          |
 | `run.completed` / `run.failed`         | A tick finished                                              |

@@ -29,7 +29,7 @@ export interface FoundPage {
   url: string;
   /** Other URLs that led to the same page in this run (S-43). */
   duplicateUrls?: string[];
-  /** sha256 of the page as fetched (contentHash in pending-requests.ts), or null if not fetched. */
+  /** contentHash (pending-requests.ts) of the page as fetched, or null if it was not fetched. */
   contentHash: string | null;
 }
 
@@ -40,7 +40,10 @@ interface ReconcileInput {
 }
 
 export interface ReconcilePlan {
+  /** Page keys not to extract: a draft or archived card's page, or an unchanged page. */
   skipKeys: Set<string>;
+  /** Of those, the published cards' pages whose content hash matched (S-49's pre-check). */
+  unchangedKeys: Set<string>;
   origin: "first_crawl" | "recheck";
 }
 
@@ -125,6 +128,11 @@ export async function planBankRun(
     skipKeys: new Set(
       cards
         .filter((card) => card.status !== "published" || unchangedPage(card))
+        .map((card) => cardIdentityKey(card.canonicalUrl)),
+    ),
+    unchangedKeys: new Set(
+      cards
+        .filter((card) => card.status === "published" && unchangedPage(card))
         .map((card) => cardIdentityKey(card.canonicalUrl)),
     ),
     origin: previous ? "recheck" : "first_crawl",
