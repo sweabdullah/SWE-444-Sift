@@ -125,7 +125,8 @@ Answer with JSON that matches the given schema exactly. Rules:
 - Write every text field in the language of the page, word for word where possible. Do NOT translate. If the page is in Arabic, the text fields are in Arabic.
 - "language" is the language of the page: "ar" or "en".
 - If the page does not describe exactly one credit card, set "isCardPage" to false.
-- shariaCompliant is true only if the page says the card is Sharia-compliant (متوافقة مع أحكام الشريعة), false only if it says it is not, otherwise null.`;
+- shariaCompliant is true only if the page says the card is Sharia-compliant (متوافقة مع أحكام الشريعة), false only if it says it is not, otherwise null.
+- "confidence" rates every field: "high" if the page states the value plainly, "medium" if you had to interpret a table, a footnote or unclear wording, "low" if you are unsure. For a null, rate how sure you are that the page does not state it. Rate "rewardTiers" as a whole. Be honest: an administrator checks the low ones first.`;
 
 export function buildExtractionRequest(page: CardPage): {
   request: ModelRequest;

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ChangeReviewState } from "./change-review.js";
 import type { CardFormInput } from "./card-form.js";
+import { assessConfidence, type DraftConfidence } from "./confidence.js";
 import {
   EXTRACTED_SCALAR_FIELDS,
   draftField,
@@ -33,6 +34,11 @@ export interface PendingPayload {
   salvaged: SalvagedDraft | null;
   /** Fields a publishable card needs that the page did not state: complete by hand. */
   missingFields: string[];
+  /**
+   * How sure the extraction is of each field (S-33), for a valid draft: orders the review, never
+   * decides it. Absent on drafts extracted before S-33.
+   */
+  confidence?: DraftConfidence;
   /** The page text the model read, so the administrator can check it (S-30, S-32). */
   pageText: string;
   /** Other URLs that led to the same page in the same crawl run (S-43). */
@@ -71,6 +77,15 @@ export function pendingPayload(input: {
     draft: validation.ok ? validation.draft : null,
     salvaged: validation.ok ? null : salvageDraft(input.raw, input.language),
     missingFields: validation.ok ? validation.missingFields : [],
+    ...(validation.ok
+      ? {
+          confidence: assessConfidence(
+            validation.draft,
+            validation.reportedConfidence ?? {},
+            input.pageText,
+          ),
+        }
+      : {}),
     pageText: input.pageText,
     ...(input.duplicateUrls?.length ? { duplicateUrls: input.duplicateUrls } : {}),
     ...(input.origin ? { origin: input.origin } : {}),

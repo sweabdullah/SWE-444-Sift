@@ -582,7 +582,22 @@
         },
         "yes": "Yes",
         "no": "No",
-        "unknown": "Not stated"
+        "unknown": "Not stated",
+        "confidence": {
+          "level": {
+            "low": "Low confidence",
+            "medium": "Medium confidence",
+            "high": "High confidence"
+          },
+          "reason": {
+            "modelUnsure": "the model was unsure",
+            "notRated": "not rated",
+            "notInPage": "this figure is not in the page text",
+            "nameNotInPage": "this name is not in the page text"
+          },
+          "ordered": "Fields are listed by extraction confidence, least sure first. Confidence only sets the order: review every field.",
+          "orderedLow": "{count} low-confidence fields are listed first. Confidence only sets the order: review every field."
+        }
       },
       "approve": {
         "title": "Finish the card",
