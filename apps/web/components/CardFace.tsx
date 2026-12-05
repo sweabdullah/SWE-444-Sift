@@ -37,18 +37,19 @@ export function CardFace({
       className="relative flex aspect-[1.586] flex-col rounded-[14px] p-4 text-mist shadow-[0_1px_2px_rgb(20_23_27/0.25)] transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] focus-within:-translate-y-0.5 hover:-translate-y-0.5"
       style={{ background: face.background }}
     >
-      <div className="flex items-start justify-between gap-3">
-        <span className="truncate text-label" style={{ color: face.muted }}>
-          {bankName}
-        </span>
-        <BankLogo bankName={bankName} siteUrls={siteUrls} size={30} />
+      <span className="truncate text-label" style={{ color: face.muted }}>
+        {bankName}
+      </span>
+      {/* The bank's logo, large, in the middle of the start side; the chip opposite it. */}
+      <div className="flex flex-1 items-center justify-between gap-3 py-2">
+        <BankLogo bankName={bankName} siteUrls={siteUrls} size={56} />
+        <span
+          aria-hidden="true"
+          className="block h-7 w-10 rounded-[5px]"
+          style={{ background: "var(--sift-sheen-dark)" }}
+        />
       </div>
-      <span
-        aria-hidden="true"
-        className="mt-2 block h-7 w-10 rounded-[5px]"
-        style={{ background: "var(--sift-sheen-dark)" }}
-      />
-      <h3 className="mt-auto text-start font-semibold leading-snug">
+      <h3 className="text-start font-semibold leading-snug">
         {/* The link covers the whole face, so the card itself is the target. */}
         <Link
           href={href}
