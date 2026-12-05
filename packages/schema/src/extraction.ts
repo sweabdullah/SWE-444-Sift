@@ -114,9 +114,16 @@ export function extractionJsonSchema(): Record<string, unknown> {
   const { $schema: _ignored, ...confidence } = z.toJSONSchema(reportedConfidenceSchema, {
     target: "draft-2020-12",
   }) as Record<string, unknown>;
+  // The tier limit stays in the Zod check, not in what the model is sent: Gemini's structured
+  // output expands every allowed array length into decoding states and refuses the schema
+  // ("too many states for serving") with any limit. A longer answer still fails validation.
+  const { maxItems: _limit, ...rewardTiers } = card.properties.rewardTiers as Record<
+    string,
+    unknown
+  >;
   return {
     ...card,
-    properties: { ...card.properties, confidence },
+    properties: { ...card.properties, rewardTiers, confidence },
     required: [...card.required, "confidence"],
   };
 }

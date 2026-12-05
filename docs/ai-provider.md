@@ -24,3 +24,15 @@ If the budget is ever hit, extraction fails with `HTTP 402/429`. The worker reco
 
 - Same API shape: change the three environment variables. No code change.
 - Different API shape: replace `apps/ingest/src/extract/openai-compatible.ts`, which implements `ModelClient`. The pipeline only calls `createExtractor(client)` and never imports a provider (S-44).
+
+## Production: Google Gemini (since 5 Dec 2026)
+
+Production uses Gemini through its OpenAI-compatible endpoint, so no code change was needed beyond one schema detail:
+
+- `EXTRACTOR_BASE_URL` = `https://generativelanguage.googleapis.com/v1beta/openai`
+- `EXTRACTOR_MODEL` = `gemini-3.5-flash`
+- `EXTRACTOR_API_KEY` = the Gemini API key from Google AI Studio, sealed on Railway. Set a budget alert on the Google Cloud project.
+
+**The schema detail.** Gemini refuses any length limit on an array in a structured-output schema ("too many states for serving"). So `extractionJsonSchema()` leaves the `rewardTiers` limit out of what the model is sent, and the Zod check still refuses more than 30 tiers.
+
+**Checked on 5 Dec 2026:** the Riyad Bank Cashback Visa Signature page extracted in about 13 seconds, with its fees and all three cashback tiers. `gemini-3.8-flash` gave the same answer but took about 43 seconds and was sometimes overloaded (HTTP 503). `gemini-2.5-flash` is closed to new keys.

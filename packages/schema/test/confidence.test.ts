@@ -50,6 +50,15 @@ describe("the model is asked for a rating of every field", () => {
     expect(confidence.required?.sort()).toEqual([...EXTRACTED_SCALAR_FIELDS, "rewardTiers"].sort());
   });
 
+  it("sends no tier limit to the model, but still refuses more than 30 tiers", () => {
+    const schema = extractionJsonSchema() as { properties: { rewardTiers: object } };
+    // Gemini refuses any array length limit as "too many states for serving".
+    expect(schema.properties.rewardTiers).not.toHaveProperty("maxItems");
+    const tiers = (gold().rewardTiers as unknown[]).slice(0, 1);
+    const tooMany = { ...gold(), rewardTiers: Array.from({ length: 31 }, () => tiers[0]) };
+    expect(validateExtraction(tooMany).ok).toBe(false);
+  });
+
   it("lifts the ratings out, so the card itself stays strict", () => {
     const result = valid({ ...gold(), confidence: { ...allHigh, "fees.annualFee": "low" } });
     expect(result.reportedConfidence?.["fees.annualFee"]).toBe("low");
