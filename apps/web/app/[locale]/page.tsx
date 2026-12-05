@@ -10,7 +10,8 @@ import { CardActions } from "@/components/CardActions";
 import { CompareTray } from "@/components/CompareTray";
 import { Riyal } from "@/components/Riyal";
 import { BankLogo } from "@/components/BankLogo";
-import { HomeHero } from "@/components/HomeHero";
+import { HomeHero, type HeroCard } from "@/components/HomeHero";
+import { formatDate } from "@/lib/format";
 import { cardHref } from "@/lib/catalogue";
 import { findFilterRecoveries, loadCataloguePage } from "@/lib/catalogue-page";
 import {
@@ -71,10 +72,24 @@ export default async function HomePage({
     filtered && catalogue.total === 0 ? await findFilterRecoveries(locale, filters) : [];
   const returnTo = currentPath(`/${locale}`, query);
   const cards = catalogue.items;
+  // The hero walks through one real card: the first on this page with a published fee and rate.
+  const featured = cards.find((c) => c.annualFee !== null && c.rewardRate !== null) ?? null;
+  const heroCard: HeroCard | null = featured && {
+    name: featured.name,
+    bankName: featured.bankName,
+    siteUrls: featured.registeredSiteUrls,
+    rewardType: t(`catalogue.rewardType.${featured.rewardType}`),
+    annualFee: featured.annualFee !== null && <Riyal value={featured.annualFee} locale={locale} />,
+    reward: featured.rewardRate && (
+      <RewardRateValue t={t} locale={locale} rate={featured.rewardRate} />
+    ),
+    sourceHost: hostOf(featured.sourceUrl),
+    verified: featured.verifiedAt ? formatDate(featured.verifiedAt, locale) : null,
+  };
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-page flex-col px-6">
-      <header className="flex items-center justify-between gap-4 py-6">
+    <div className="flex min-h-dvh flex-col">
+      <header className="mx-auto flex w-full max-w-page items-center justify-between gap-4 px-6 py-6">
         <Image
           src={`/sift-lockup-${locale}-on-light.svg`}
           alt={t("common.logoAlt")}
@@ -90,9 +105,8 @@ export default async function HomePage({
           ariaLabel={t("localeSwitch.ariaLabel")}
         />
       </header>
-      <main className="flex flex-1 flex-col gap-12 pt-4 pb-16">
-        <HomeHero locale={locale} t={t} publishedCount={catalogue.total} />
-
+      <HomeHero locale={locale} t={t} publishedCount={catalogue.total} card={heroCard} />
+      <main className="mx-auto flex w-full max-w-page flex-1 flex-col gap-12 px-6 pt-12 pb-16">
         <section aria-labelledby="catalogue-heading" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
             <h2 id="catalogue-heading" className="text-h2 text-start">
@@ -265,4 +279,13 @@ export default async function HomePage({
       </main>
     </div>
   );
+}
+
+/** The source page's site, without "www.", for the hero's one-line provenance. */
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
 }

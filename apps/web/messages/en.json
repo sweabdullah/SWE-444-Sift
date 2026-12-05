@@ -20,30 +20,12 @@
     "title": "Sift",
     "tagline": "A bilingual catalogue of Saudi credit cards where every figure traces back to the bank that published it.",
     "hero": {
-      "eyebrow": "Saudi credit cards, side by side",
-      "headlineStart": "Find the card that fits you, with every figure",
-      "headlineHighlight": "traced to its bank",
-      "headlineEnd": ".",
+      "headline": "{count} Saudi credit cards, every figure checked against",
+      "headlineHighlight": "the bank’s own page.",
       "browse": "Browse the cards",
       "compare": "Compare cards",
-      "statCards": "published cards",
-      "statCompare": "cards side by side",
-      "statLanguages": "languages, one catalogue",
-      "points": {
-        "source": {
-          "title": "Straight from the bank",
-          "body": "Every fee and reward links to the page the bank published it on, with the date we last checked."
-        },
-        "compare": {
-          "title": "Compare in one table",
-          "body": "Pick up to four cards and see fees, rewards and requirements next to each other."
-        },
-        "neutral": {
-          "title": "No sponsored rankings",
-          "body": "Cards are listed alphabetically. Sift never orders cards by who pays."
-        }
-      },
-      "sampleCard": "Sample card"
+      "scrollHint": "Scroll to see one real card, figure by figure",
+      "checked": "checked {date}"
     }
   },
   "catalogue": {
@@ -122,6 +104,34 @@
         "fee": "annual fee",
         "income": "minimum income",
         "sharia": "Sharia-compliant"
+      }
+    },
+    "finder": {
+      "heading": "Narrow it down",
+      "intro": "Four quick questions. Skip any you do not care about.",
+      "step": "Question {n} of {total}",
+      "back": "Back",
+      "next": "Next question",
+      "any": "Does not matter",
+      "reward": {
+        "title": "Rewards",
+        "question": "What do you want back from your card?"
+      },
+      "fee": {
+        "title": "Annual fee",
+        "question": "How much annual fee are you fine with?",
+        "free": "Free only",
+        "upTo": "Up to SAR {amount}"
+      },
+      "income": {
+        "title": "Income",
+        "question": "What is your monthly income?",
+        "unit": "SAR a month"
+      },
+      "sharia": {
+        "title": "Sharia",
+        "question": "Do you need a Sharia-compliant card?",
+        "yes": "Sharia-compliant only"
       }
     }
   },
