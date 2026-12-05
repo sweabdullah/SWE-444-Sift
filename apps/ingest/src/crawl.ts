@@ -5,16 +5,22 @@
  *   → crawl the bank's entry URLs politely (SFT-49), rendering shells in Chromium (SFT-51)
  *   → discover card pages (SFT-50) and store the discovery trail
  *   → fetch candidates the crawl did not reach (sitemap finds), one per canonical URL (S-43)
- *   → reconcile with the bank's cards: guard against a collapsed run, refresh cards whose page is
- *     byte-identical, count absences, raise withdrawal requests (S-51, S-20; reconcile.ts in @sift/db)
+ *   → plan which pages need extraction against the bank's current cards
  *   → extract every other page into a pending request: a new card, or a change to a published
  *     card (S-44/S-45/S-46/S-37, SFT-66), when configured; a published card whose re-read page
  *     says the same thing is verified (S-20)
- *   → close the run with its counts and every error with its URL (S-29)
+ *   → close the run atomically with verification, absences, and withdrawal requests (S-51, S-20)
  *
  * Nothing here publishes anything: every card waits for an administrator.
  */
-import type { CrawlRunStatus, Locale } from "@sift/db";
+import type {
+  CrawlRunStatus,
+  FinishCrawlRun,
+  FoundPage,
+  Locale,
+  ReconcilePlan,
+  ReconcileResult,
+} from "@sift/db";
 import { createHash } from "node:crypto";
 import { cardPageKey } from "@sift/schema";
 import {
@@ -109,44 +115,42 @@ function sha256(text: string): string {
   return createHash("sha256").update(text).digest("hex");
 }
 
+function coverageProblem(crawl: CrawlResult, followUp = false): string | undefined {
+  if (crawl.status === "robots_unavailable" || !crawl.robots) return "robots.txt could not be read";
+  if (crawl.pageCapHit || (!followUp && crawl.depthCapHit))
+    return crawl.pageCapHit ? "crawl reached its page cap" : "crawl reached its depth cap";
+  const blocked = crawl.events.find(
+    ({ type, limit, linked }) =>
+      type === "error" ||
+      type === "render_timeout" ||
+      (type === "excluded" && !(followUp && linked)) ||
+      (type === "cap" && !(followUp && limit === "depth")),
+  );
+  if (blocked) return `${blocked.detail} at ${blocked.url}`;
+  if (!crawl.pages.some((page) => page.depth === 0)) return "no entry page was fetched";
+  return undefined;
+}
+
 export interface BankCrawlerDeps {
   startRun: (
     bankId: string,
     trigger: "scheduled" | "manual",
   ) => Promise<{ started: true; runId: string } | { started: false; reason: string }>;
-  finishRun: (
-    runId: string,
-    result: {
-      status: "succeeded" | "failed" | "aborted_guard";
-      pagesFetched: number;
-      candidatesFound: number;
-      cardsFound: number;
-      requestsCreated: number;
-      errors: Array<{ url: string; detail: string }>;
-      error?: string | null;
-    },
-  ) => Promise<void>;
+  finishRun: (runId: string, result: FinishCrawlRun & { status: "failed" }) => Promise<void>;
   crawl: (options: CrawlOptions) => Promise<CrawlResult>;
   saveDiscovery: (runId: string, decisions: DiscoveryRecord[]) => Promise<unknown>;
   /** Null while extraction is not configured: candidates are discovered and recorded only. */
   extractor: Extractor | null;
-  /** Match the run's finds to the bank's cards (SFT-73/79/80; reconcileBankRun in @sift/db). */
+  plan: (input: { bankId: string; runId: string; found: FoundPage[] }) => Promise<ReconcilePlan>;
+  /** Commit the final run status and its catalogue observations together. */
   reconcile: (input: {
     bankId: string;
     runId: string;
-    found: Array<{ url: string; duplicateUrls: string[]; contentHash: string | null }>;
-  }) => Promise<
-    | { suspect: true; reason: string; skipKeys: Set<string>; origin: PageOrigin }
-    | {
-        suspect: false;
-        skipKeys: Set<string>;
-        origin: PageOrigin;
-        refreshed: string[];
-        changed: string[];
-        absent: string[];
-        withdrawalRequests: string[];
-      }
-  >;
+    found: FoundPage[];
+    stats: Omit<FinishCrawlRun, "status" | "error">;
+    unchangedCardIds: readonly string[];
+    coverageIssue?: string;
+  }) => Promise<ReconcileResult>;
   /** The key a page is matched to a card by (cardIdentityKey in @sift/db). */
   identityKey: (url: string) => string;
   /**
@@ -158,8 +162,6 @@ export interface BankCrawlerDeps {
     extractor: Extractor,
     context: { bankId: string; runId: string; signal: AbortSignal },
   ) => Promise<{ created: boolean; unchangedCardId?: string }>;
-  /** Refresh the verification date of cards confirmed unchanged (markCardsVerified). */
-  markVerified: (cardIds: string[]) => Promise<unknown>;
   classifier?: CardPageClassifier;
   /** Created lazily for the run and closed after it. */
   renderer?: () => PageRenderer;
@@ -180,24 +182,26 @@ export function createBankCrawler(deps: BankCrawlerDeps): CrawlForBank {
     let pagesFetched = 0;
     let candidatesFound = 0;
     let requestsCreated = 0;
-    let suspect: string | null = null;
-    const renderer = deps.renderer?.();
+    let renderer: PageRenderer | undefined;
     const onEvent: CrawlOptions["onEvent"] = (event) => {
       if (event.type === "error" || event.type === "render_timeout")
         errors.push({ url: event.url, detail: `${event.type}: ${event.detail}` });
     };
 
     try {
+      renderer = deps.renderer?.();
       const crawl = await deps.crawl({ entryUrls, signal, renderer, onEvent });
       pagesFetched = crawl.pages.length;
-      if (crawl.status === "robots_unavailable") {
-        throw new Error("robots.txt could not be read, so nothing was crawled");
-      }
+      let coverageIssue = coverageProblem(crawl);
       const hostname = new URL(entryUrls[0] as string).hostname;
       const discovery: DiscoveryResult = await discoverCardPages(crawl, {
         hostname,
         classifier: deps.classifier,
       });
+      if (discovery.blockedSitemapCandidate)
+        coverageIssue ??= `robots.txt excluded a sitemap candidate at ${discovery.blockedSitemapCandidate}`;
+      if (discovery.classifierPending)
+        coverageIssue ??= "card-page classifications are still pending";
       await deps.saveDiscovery(runId, discovery.decisions);
       const candidates = collapseCandidates(discovery.candidates, crawl.pages);
       candidatesFound = candidates.length;
@@ -227,12 +231,15 @@ export function createBankCrawler(deps: BankCrawlerDeps): CrawlForBank {
           onEvent,
         });
         pagesFetched += extra.pages.length;
+        coverageIssue ??= coverageProblem(extra, true);
         const fetched = new Map(extra.pages.map((p) => [pageKey(p.url), p.html]));
         for (const c of inScope) c.html ??= fetched.get(pageKey(c.url)) ?? null;
       }
+      const unfetched = candidates.find((candidate) => candidate.html === null);
+      if (unfetched) coverageIssue ??= `candidate page was not fetched at ${unfetched.url}`;
 
       // What this run means for the bank's published cards (S-51, S-20), and which pages are new.
-      const reconciled = await deps.reconcile({
+      const evidence = {
         bankId: bank.id,
         runId,
         found: candidates.map((c) => ({
@@ -240,30 +247,16 @@ export function createBankCrawler(deps: BankCrawlerDeps): CrawlForBank {
           duplicateUrls: c.duplicateUrls,
           contentHash: c.html === null ? null : sha256(c.html),
         })),
-      });
-      if (reconciled.suspect) {
-        suspect = reconciled.reason;
-        runLog.error("Suspect run: card count collapsed; nothing refreshed or counted as absent", {
-          event: "run.suspect",
-          reason: reconciled.reason,
-        });
-      } else {
-        runLog.info("Published cards reconciled", {
-          event: "cards.reconciled",
-          refreshed: reconciled.refreshed.length,
-          changed: reconciled.changed.length,
-          absent: reconciled.absent.length,
-          withdrawalRequests: reconciled.withdrawalRequests.length,
-        });
-      }
+      };
+      const planned = await deps.plan(evidence);
+      const verified: string[] = [];
 
       if (deps.extractor) {
         // A candidate can stand for several URLs of one page (S-43): skip it if any is a skip key.
         const toExtract = inScope.filter(
           (c) =>
-            ![c.url, ...c.duplicateUrls].some((u) => reconciled.skipKeys.has(deps.identityKey(u))),
+            ![c.url, ...c.duplicateUrls].some((u) => planned.skipKeys.has(deps.identityKey(u))),
         );
-        const verified: string[] = [];
         for (const candidate of toExtract) {
           signal.throwIfAborted();
           if (candidate.html === null) continue; // its fetch error is already recorded
@@ -273,7 +266,7 @@ export function createBankCrawler(deps: BankCrawlerDeps): CrawlForBank {
                 url: candidate.url,
                 html: candidate.html,
                 duplicateUrls: candidate.duplicateUrls,
-                origin: reconciled.origin,
+                origin: planned.origin,
               },
               deps.extractor,
               { bankId: bank.id, runId, signal },
@@ -285,25 +278,44 @@ export function createBankCrawler(deps: BankCrawlerDeps): CrawlForBank {
             errors.push({ url: candidate.url, detail: `extraction: ${(error as Error).message}` });
           }
         }
-        // A suspect run refreshes nothing (S-51), even where a page was read correctly.
-        if (!suspect && verified.length > 0) await deps.markVerified(verified);
       }
 
-      await deps.finishRun(runId, {
-        status: suspect ? "aborted_guard" : "succeeded",
-        pagesFetched,
-        candidatesFound,
-        cardsFound: candidatesFound,
-        requestsCreated,
-        errors,
-        error: suspect ? `Suspect run: ${suspect}` : null,
+      const closing = renderer;
+      renderer = undefined;
+      await closing?.close();
+      signal.throwIfAborted();
+      const reconciled = await deps.reconcile({
+        ...evidence,
+        stats: {
+          pagesFetched,
+          candidatesFound,
+          cardsFound: candidatesFound,
+          requestsCreated,
+          errors,
+        },
+        unchangedCardIds: verified,
+        coverageIssue,
       });
+      if (reconciled.status === "failed")
+        return { status: "skipped", reason: "run already failed" };
+      if (reconciled.status === "aborted_guard") {
+        runLog.error("Suspect run: nothing refreshed or counted as absent", {
+          event: "run.suspect",
+          reason: reconciled.error,
+        });
+      }
+      if (reconciled.observations) {
+        runLog.info("Published cards reconciled", {
+          event: "cards.reconciled",
+          ...reconciled.observations,
+        });
+      }
       return {
         status: "completed",
         runId,
         pagesFetched,
         candidatesFound,
-        requestsCreated,
+        requestsCreated: reconciled.requestsCreated,
         errorCount: errors.length,
       };
     } catch (error) {
