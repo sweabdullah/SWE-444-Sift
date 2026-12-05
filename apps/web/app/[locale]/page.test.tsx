@@ -116,8 +116,10 @@ describe("catalogue to detail navigation", () => {
           sharia: true,
         };
         // The database gets the filters, the sort and one page's LIMIT/OFFSET; no slicing here.
-        expect(findCatalogueCards).toHaveBeenCalledTimes(1);
-        expect(findCatalogueCards).toHaveBeenCalledWith(
+        // Once for the page; in English once more for the hero's featured bank (Al Rajhi).
+        expect(findCatalogueCards).toHaveBeenCalledTimes(locale === "en" ? 2 : 1);
+        expect(findCatalogueCards).toHaveBeenNthCalledWith(
+          1,
           locale,
           filters,
           "fee",
@@ -217,6 +219,10 @@ describe("SFT-24: recovering from filters that match nothing", () => {
       params: Promise.resolve({ locale: "en" }),
       searchParams: Promise.resolve({ reward: "miles" }),
     });
-    expect(countCatalogueCards).toHaveBeenCalledTimes(1);
+    // The page's own count only; the other call is the English hero's bank lookup.
+    const pageCounts = vi
+      .mocked(countCatalogueCards)
+      .mock.calls.filter(([, filters]) => filters.search === "");
+    expect(pageCounts).toHaveLength(1);
   });
 });

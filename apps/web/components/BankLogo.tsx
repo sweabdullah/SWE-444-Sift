@@ -8,6 +8,7 @@ const LOGOS: Array<[host: string, file: string]> = [
   ["alahli.com", "/banks/alahli.ico"],
   ["sab.com", "/banks/sab.ico"],
   ["emiratesnbd.com.sa", "/banks/emiratesnbd.png"],
+  ["alrajhibank.com.sa", "/banks/alrajhibank.ico"],
 ];
 
 export function bankLogoFor(siteUrls: readonly string[]): string | null {

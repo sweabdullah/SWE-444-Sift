@@ -16,6 +16,7 @@ import { cardHref } from "@/lib/catalogue";
 import { findFilterRecoveries, loadCataloguePage } from "@/lib/catalogue-page";
 import {
   catalogueHref,
+  FILTER_PARAMS,
   hasActiveFilters,
   parseFilters,
   withoutFilter,
@@ -62,18 +63,35 @@ export default async function HomePage({
   const sort = parseSort(query);
   const requestedPage = parsePage(query);
   const filtered = hasActiveFilters(filters);
-  const [{ catalogue, unknownFeeCount, unknownIncomeCount, unknownShariaCount }, selection] =
-    await Promise.all([
-      loadCataloguePage(locale, filters, sort, requestedPage),
-      loadSelectionState(locale),
-    ]);
+  const [
+    { catalogue, unknownFeeCount, unknownIncomeCount, unknownShariaCount },
+    selection,
+    heroBankPage,
+  ] = await Promise.all([
+    loadCataloguePage(locale, filters, sort, requestedPage),
+    loadSelectionState(locale),
+    // The English hero's bank, looked up alongside the page (see HERO_BANK_HOST).
+    locale === "en"
+      ? loadCataloguePage(
+          locale,
+          parseFilters({ [FILTER_PARAMS.search]: HERO_BANK_SEARCH_EN }),
+          "fee",
+          1,
+        )
+      : null,
+  ]);
   // Nothing matched: find which filter to name and offer to remove (SFT-24).
   const recoveries =
     filtered && catalogue.total === 0 ? await findFilterRecoveries(locale, filters) : [];
   const returnTo = currentPath(`/${locale}`, query);
   const cards = catalogue.items;
-  // The hero walks through one real card: the first on this page with a published fee and rate.
-  const featured = cards.find((c) => c.annualFee !== null && c.rewardRate !== null) ?? null;
+  // The hero walks through one real card with a published fee and rate. In English it is an
+  // Al Rajhi Bank card once one is published; otherwise (and in Arabic) the first on this page.
+  const complete = (c: (typeof cards)[number]) => c.annualFee !== null && c.rewardRate !== null;
+  const heroBankCard = heroBankPage?.catalogue.items.find(
+    (c) => complete(c) && c.registeredSiteUrls.some((url) => hostOf(url) === HERO_BANK_HOST),
+  );
+  const featured = heroBankCard ?? cards.find(complete) ?? null;
   const heroCard: HeroCard | null = featured && {
     name: featured.name,
     bankName: featured.bankName,
@@ -261,6 +279,10 @@ export default async function HomePage({
     </div>
   );
 }
+
+/** The bank the English hero features, by its registered site and its English name. */
+const HERO_BANK_HOST = "alrajhibank.com.sa";
+const HERO_BANK_SEARCH_EN = "Al Rajhi";
 
 /** The source page's site, without "www.", for the hero's one-line provenance. */
 function hostOf(url: string): string | null {
