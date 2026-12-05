@@ -53,6 +53,9 @@ COPY apps/ingest apps/ingest
 RUN pnpm --filter "@sift/ingest..." run build && rm -rf /root/.cache
 
 ENV NODE_ENV=production
+# Public intermediate certificates some bank sites leave out of their chain (SNB). Browsers fetch
+# a missing intermediate; Node does not, so without this robots.txt "could not be read".
+ENV NODE_EXTRA_CA_CERTS=/app/apps/ingest/certs/extra-intermediates.pem
 # Non-root user created by the Playwright image. /ms-playwright is world-readable.
 USER pwuser
 WORKDIR /app/apps/ingest
