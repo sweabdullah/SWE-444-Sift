@@ -158,6 +158,7 @@ test(
         {
           status: "failed",
           pagesFetched: 8,
+          pagesSkipped: 2,
           candidatesFound: 3,
           requestsCreated: 1,
           cardsFound: 9,
@@ -180,6 +181,7 @@ test(
         finishedAt: at(8),
         status: "failed",
         pagesFetched: 8,
+        pagesSkipped: 2,
         candidatesFound: 3,
         requestsCreated: 1,
         errorCount: 1,
