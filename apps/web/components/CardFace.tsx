@@ -40,14 +40,14 @@ export function CardFace({
       <span className="truncate text-label" style={{ color: face.muted }}>
         {bankName}
       </span>
-      {/* The bank's logo, large, in the middle of the start side; the chip opposite it. */}
+      {/* The chip on the start side and the bank's logo, large, in the middle of the end side. */}
       <div className="flex flex-1 items-center justify-between gap-3 py-2">
-        <BankLogo bankName={bankName} siteUrls={siteUrls} size={56} />
         <span
           aria-hidden="true"
           className="block h-7 w-10 rounded-[5px]"
           style={{ background: "var(--sift-sheen-dark)" }}
         />
+        <BankLogo bankName={bankName} siteUrls={siteUrls} size={56} />
       </div>
       <h3 className="text-start font-semibold leading-snug">
         {/* The link covers the whole face, so the card itself is the target. */}
