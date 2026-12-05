@@ -124,12 +124,12 @@ describe("card detail route", () => {
       vi.mocked(findPublishedCardById).mockResolvedValue(card);
       const result = CardDetailPage({ params: Promise.resolve({ locale: "en", cardId: "card" }) });
       if (name?.trim()) {
-        // The page wraps the detail with the comparison controls; find the detail itself.
+        // The comparison controls are passed into the detail; find the detail itself.
         const children = [(await result).props.children].flat() as {
           props?: Record<string, unknown>;
         }[];
         const detail = children.find((child) => child?.props && "card" in child.props);
-        expect(detail?.props).toEqual({ card, locale: "en" });
+        expect(detail?.props).toMatchObject({ card, locale: "en" });
       } else await expect(result).rejects.toThrow("NEXT_NOT_FOUND");
     });
   }

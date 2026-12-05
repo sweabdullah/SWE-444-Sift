@@ -27,17 +27,25 @@ export default async function CardDetailPage({
   const t = getTranslator(locale);
   const returnTo = `/${locale}/cards/${encodeURIComponent(card.id)}`;
   return (
-    <div className="flex flex-col gap-6">
-      <CardActions
+    <div className="flex flex-col gap-8">
+      <CardDetail
+        card={card}
         locale={locale}
-        t={t}
-        cardId={card.id}
-        cardName={name}
-        returnTo={returnTo}
-        selection={selection}
+        actions={
+          <div className="flex flex-col gap-4">
+            <CardActions
+              locale={locale}
+              t={t}
+              cardId={card.id}
+              cardName={name}
+              returnTo={returnTo}
+              selection={selection}
+            />
+            {/* Only when cards are picked for comparison; nothing otherwise. */}
+            <CompareTray locale={locale} t={t} compared={selection.compared} returnTo={returnTo} />
+          </div>
+        }
       />
-      <CompareTray locale={locale} t={t} compared={selection.compared} returnTo={returnTo} />
-      <CardDetail card={card} locale={locale} />
     </div>
   );
 }

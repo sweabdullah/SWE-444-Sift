@@ -18,7 +18,11 @@ export default async function CardDetailLayout({
   return (
     <div className="mx-auto flex min-h-dvh max-w-page flex-col px-6">
       <header className="flex flex-wrap items-center justify-between gap-4 py-6">
-        <Link href={`/${locale}`} className="underline underline-offset-4">
+        <Link
+          href={`/${locale}`}
+          className="text-platinum-deep underline decoration-line underline-offset-4 hover:text-graphite"
+        >
+          <span aria-hidden="true">{locale === "ar" ? "→ " : "← "}</span>
           {t("cardDetail.back")}
         </Link>
         <LocaleSwitch
@@ -27,7 +31,7 @@ export default async function CardDetailLayout({
           ariaLabel={t("localeSwitch.ariaLabel")}
         />
       </header>
-      <main id="main" className="w-full max-w-3xl pt-6 pb-16">
+      <main id="main" className="w-full pt-4 pb-16">
         <CardDetailFeedbackProvider
           copy={{
             loading: t("cardDetail.loading"),

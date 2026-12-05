@@ -42,24 +42,27 @@ export function RewardTiers({ tiers, locale }: { tiers: Tier[]; locale: Locale }
               );
             })}
           </dl>
-          <ol className="mt-4 flex min-w-0 flex-col gap-4">
+          {/* One compact row per tier: what you spend on, what you get, the limit, the threshold. */}
+          <ol className="mt-4 min-w-0 divide-y divide-line rounded-md border border-line bg-white">
             {tiers.map((tier, index) => (
-              <li key={tier.id} className="min-w-0 rounded-md border border-line bg-white p-5">
-                <h3 className="font-semibold">{t("rewardTiers.tier", { number: index + 1 })}</h3>
-                <dl className="mt-3 grid min-w-0 gap-4 sm:grid-cols-2">
-                  <div>
-                    <dt className="text-label text-platinum-deep">{t("rewardTiers.type")}</dt>
-                    <dd>{t(`rewardTiers.reward.${tier.rewardType}`)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-label text-platinum-deep">
-                      {t("rewardTiers.categoryLabel")}
-                    </dt>
-                    <dd>{t(`rewardTiers.category.${tier.spendingCategory}`)}</dd>
+              <li key={tier.id} className="min-w-0 px-4 py-3 sm:px-5">
+                <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-[1.3fr_0.8fr_1.2fr_1fr] sm:items-baseline">
+                  <div className="min-w-0">
+                    <dt className="sr-only">{t("rewardTiers.categoryLabel")}</dt>
+                    <dd className="font-semibold">
+                      <span className="me-2 text-label font-normal text-platinum-deep">
+                        {t("rewardTiers.tier", { number: index + 1 })}
+                      </span>
+                      {t(`rewardTiers.category.${tier.spendingCategory}`)}
+                    </dd>
+                    <dt className="sr-only">{t("rewardTiers.type")}</dt>
+                    <dd className="text-label text-platinum-deep">
+                      {t(`rewardTiers.reward.${tier.rewardType}`)}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-label text-platinum-deep">{t("rewardTiers.rate")}</dt>
-                    <dd>
+                    <dd className="text-h2 font-semibold leading-tight">
                       <bdi className="whitespace-nowrap">
                         {formatRate(t, locale, tier.rateUnit, Number(tier.rate.toString()))}
                       </bdi>
@@ -69,7 +72,7 @@ export function RewardTiers({ tiers, locale }: { tiers: Tier[]; locale: Locale }
                     <dt className="text-label text-platinum-deep">{t("rewardTiers.cap")}</dt>
                     <dd>
                       {tier.cap === null ? (
-                        unpublished
+                        <span className="text-platinum-deep">{unpublished}</span>
                       ) : tier.rewardType === "cashback" ? (
                         <Riyal value={Number(tier.cap.toString())} locale={locale} />
                       ) : (
@@ -87,12 +90,8 @@ export function RewardTiers({ tiers, locale }: { tiers: Tier[]; locale: Locale }
                         </>
                       )}
                     </dd>
-                  </div>
-                  <div>
-                    <dt className="text-label text-platinum-deep">
-                      {t("rewardTiers.periodLabel")}
-                    </dt>
-                    <dd>
+                    <dt className="sr-only">{t("rewardTiers.periodLabel")}</dt>
+                    <dd className="text-label text-platinum-deep">
                       {tier.capPeriod === null
                         ? unpublished
                         : t(`rewardTiers.period.${tier.capPeriod}`)}
@@ -104,15 +103,15 @@ export function RewardTiers({ tiers, locale }: { tiers: Tier[]; locale: Locale }
                     </dt>
                     <dd>
                       {tier.minSpend === null ? (
-                        unpublished
+                        <span className="text-platinum-deep">{unpublished}</span>
                       ) : (
                         <Riyal value={Number(tier.minSpend.toString())} locale={locale} />
                       )}
                     </dd>
                   </div>
-                  <div className="min-w-0 sm:col-span-2">
-                    <dt className="text-label text-platinum-deep">{t("rewardTiers.condition")}</dt>
-                    <dd className="whitespace-pre-line wrap-break-word">
+                  <div className="col-span-2 min-w-0 sm:col-span-4">
+                    <dt className="sr-only">{t("rewardTiers.condition")}</dt>
+                    <dd className="whitespace-pre-line text-label wrap-break-word text-platinum-deep">
                       {tier.translations[0]?.condition.trim()
                         ? tier.translations[0].condition
                         : unpublished}

@@ -24,7 +24,8 @@ export function CardFace({
   rewardType,
   figures,
 }: {
-  href: string;
+  /** Omit for a picture of the card (the detail page), not a link to it. */
+  href?: string;
   name: string;
   bankName: string;
   siteUrls: readonly string[];
@@ -51,12 +52,16 @@ export function CardFace({
       </div>
       <h3 className="text-start font-semibold leading-snug">
         {/* The link covers the whole face, so the card itself is the target. */}
-        <Link
-          href={href}
-          className="line-clamp-2 after:absolute after:inset-0 after:rounded-[14px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-graphite"
-        >
-          {name}
-        </Link>
+        {href ? (
+          <Link
+            href={href}
+            className="line-clamp-2 after:absolute after:inset-0 after:rounded-[14px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-graphite"
+          >
+            {name}
+          </Link>
+        ) : (
+          <span className="line-clamp-2">{name}</span>
+        )}
       </h3>
       <dl className="mt-2 grid grid-cols-3 gap-2 text-[12px] leading-tight">
         {figures.map((f) => (

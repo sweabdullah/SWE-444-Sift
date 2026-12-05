@@ -153,7 +153,18 @@
     "minimumIncome": "Minimum monthly income",
     "loading": "Loading card details…",
     "error": "Card details could not be loaded. Please try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "nav": {
+      "label": "On this page",
+      "rewards": "Rewards",
+      "eligibility": "Eligibility"
+    },
+    "glance": {
+      "sharia": "Sharia-compliant",
+      "yes": "Yes",
+      "no": "No",
+      "notStated": "Not stated by the bank"
+    }
   },
   "provenance": {
     "source": "Official bank product source",
