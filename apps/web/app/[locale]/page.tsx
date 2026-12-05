@@ -9,7 +9,7 @@ import { CardProvenance } from "@/components/CardProvenance";
 import { CardActions } from "@/components/CardActions";
 import { CompareTray } from "@/components/CompareTray";
 import { Riyal } from "@/components/Riyal";
-import { BankLogo } from "@/components/BankLogo";
+import { CardFace } from "@/components/CardFace";
 import { HomeHero, type HeroCard } from "@/components/HomeHero";
 import { formatDate } from "@/lib/format";
 import { cardHref } from "@/lib/catalogue";
@@ -196,64 +196,45 @@ export default async function HomePage({
             </div>
           ) : (
             <>
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
                 {cards.map((card) => (
-                  <li
-                    key={card.id}
-                    className="group flex flex-col gap-3 rounded-md border border-line bg-white p-4 transition-shadow hover:shadow-[0_8px_24px_rgb(28_31_36/0.08)]"
-                  >
-                    <div className="flex items-center gap-3">
-                      <BankLogo bankName={card.bankName} siteUrls={card.registeredSiteUrls} />
-                      <div className="flex min-w-0 flex-col">
-                        <h3 className="text-start font-semibold leading-snug">
-                          <Link
-                            href={cardHref(locale, card.id)}
-                            className="decoration-ice decoration-2 underline-offset-4 hover:underline"
-                          >
-                            {card.name}
-                          </Link>
-                        </h3>
-                        <p className="truncate text-label text-start text-platinum-deep">
-                          {card.bankName}
-                        </p>
-                      </div>
-                    </div>
-                    {/* The essentials, small: reward type, annual fee, reward rate. */}
-                    <dl className="grid grid-cols-3 gap-2 rounded-sm bg-mist p-2.5 text-label">
-                      <div className="flex min-w-0 flex-col gap-0.5">
-                        <dt className="text-platinum-deep">{t("catalogue.rewardTypeLabel")}</dt>
-                        <dd className="font-semibold">
-                          {t(`catalogue.rewardType.${card.rewardType}`)}
-                        </dd>
-                      </div>
-                      <div className="flex min-w-0 flex-col gap-0.5">
-                        <dt className="text-platinum-deep">{t("catalogue.annualFee")}</dt>
-                        <dd className="font-semibold">
-                          {card.annualFee === null ? (
-                            <span className="font-normal text-platinum-deep">
-                              {t("catalogue.notPublished")}
-                            </span>
-                          ) : (
-                            <Riyal value={card.annualFee} locale={locale} />
-                          )}
-                        </dd>
-                      </div>
-                      {/* Always the "up to" figure beside the base rate, whatever the sort. */}
-                      <div className="flex min-w-0 flex-col gap-0.5">
-                        <dt className="text-platinum-deep">{t("catalogue.rewardRate")}</dt>
-                        <dd>
-                          {card.rewardRate === null ? (
-                            <span className="text-platinum-deep">
-                              {t("catalogue.rate.notPublished")}
-                            </span>
-                          ) : (
-                            <span className="font-semibold">
+                  <li key={card.id} className="flex flex-col gap-3">
+                    <CardFace
+                      href={cardHref(locale, card.id)}
+                      name={card.name}
+                      bankName={card.bankName}
+                      siteUrls={card.registeredSiteUrls}
+                      rewardType={card.rewardType}
+                      figures={[
+                        {
+                          label: t("catalogue.annualFee"),
+                          value:
+                            card.annualFee === null ? (
+                              <span className="font-normal opacity-80">
+                                {t("catalogue.notPublished")}
+                              </span>
+                            ) : (
+                              <Riyal value={card.annualFee} locale={locale} />
+                            ),
+                        },
+                        {
+                          // Always the "up to" figure beside the base rate, whatever the sort.
+                          label: t("catalogue.rewardRate"),
+                          value:
+                            card.rewardRate === null ? (
+                              <span className="font-normal opacity-80">
+                                {t("catalogue.rate.notPublished")}
+                              </span>
+                            ) : (
                               <RewardRateValue t={t} locale={locale} rate={card.rewardRate} />
-                            </span>
-                          )}
-                        </dd>
-                      </div>
-                    </dl>
+                            ),
+                        },
+                        {
+                          label: t("catalogue.rewardTypeLabel"),
+                          value: t(`catalogue.rewardType.${card.rewardType}`),
+                        },
+                      ]}
+                    />
                     <CardProvenance
                       sourceUrl={card.sourceUrl}
                       registeredSiteUrls={card.registeredSiteUrls}

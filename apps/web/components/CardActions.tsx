@@ -12,6 +12,10 @@ export const actionButton =
 export const activeButton =
   "inline-flex min-h-11 items-center justify-center rounded-md border border-graphite bg-graphite ps-4 pe-4 py-2 text-label font-medium text-white hover:bg-graphite-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-graphite";
 
+/** The quietest action: a text link, for the step that only leads somewhere else (sign in). */
+export const textAction =
+  "inline-flex min-h-11 items-center ps-1 pe-1 text-label text-platinum-deep underline decoration-line underline-offset-4 hover:text-graphite hover:decoration-graphite focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-graphite";
+
 type Props = {
   locale: Locale;
   t: Translator;
@@ -29,7 +33,7 @@ type Props = {
  */
 export function CardActions(props: Props) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <CompareButton {...props} />
       <ShortlistButton {...props} />
     </div>
@@ -65,7 +69,7 @@ function ShortlistButton({ locale, t, cardId, cardName, returnTo, selection }: P
     return (
       <Link
         href={authHref("login", returnTo, locale)}
-        className={actionButton}
+        className={textAction}
         aria-label={`${t("shortlist.signInToSave")}: ${cardName}`}
       >
         {t("shortlist.signInToSave")}
