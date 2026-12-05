@@ -16,8 +16,9 @@ class Rollback extends Error {}
 
 test("admin dashboard", { skip }, async () => {
   const db = new PrismaClient();
-  // Far ahead of any other test's runs, so only this test's runs fall in the cycle.
-  const now = new Date("2099-01-01T12:00:00Z");
+  // A date no other test uses (crawl-runs.test uses 2099), so only this test's runs fall in the
+  // cycle. The run assertions below also look only at this test's own runs.
+  const now = new Date("2187-03-01T12:00:00Z");
   const day = 24 * 60 * 60 * 1000;
   try {
     await db
@@ -103,9 +104,15 @@ test("admin dashboard", { skip }, async () => {
             2,
             "failed and suspect, this cycle only",
           );
-          const recent = after.recentFailedRuns.map((r) => r.id);
-          assert.deepEqual(recent.slice(0, 2), [failedRecent.id, suspectRecent.id], "newest first");
-          assert.equal(after.recentFailedRuns[1]?.status, "aborted_guard");
+          const mineRecent = after.recentFailedRuns.filter((r) =>
+            [failedRecent.id, suspectRecent.id].includes(r.id),
+          );
+          assert.deepEqual(
+            mineRecent.map((r) => r.id),
+            [failedRecent.id, suspectRecent.id],
+            "newest first",
+          );
+          assert.equal(mineRecent[1]?.status, "aborted_guard");
 
           // The lists behind the counts hold exactly the counted rows.
           const mine = <T extends { bank: { id: string } }>(rows: T[]) =>

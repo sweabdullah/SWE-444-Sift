@@ -5,6 +5,7 @@ import {
   CARD_REWARD_TYPES,
   EXTRACTED_SCALAR_FIELDS,
   draftValueText,
+  orderByConfidence,
   undecidedKeys,
   type ExtractedScalarField,
   type ReviewKey,
@@ -87,6 +88,9 @@ export default async function ReviewRequestPage({
     ? [...EXTRACTED_SCALAR_FIELDS, ...draft.rewardTiers.map((_, i) => `rewardTiers.${i}` as const)]
     : [];
   const decided = draft ? keys.length - undecidedKeys(draft, review).length : 0;
+  // S-33: the fields the extraction is least sure of come first. Every field is still reviewed.
+  const order = orderByConfidence(keys, payload.confidence);
+  const lowCount = Object.values(payload.confidence ?? {}).filter((c) => c?.level === "low").length;
   const error =
     query.error === "reason"
       ? r.errorReason
@@ -124,6 +128,72 @@ export default async function ReviewRequestPage({
         : messages.admin.cards.form.networks[
             value as keyof typeof messages.admin.cards.form.networks
           ];
+
+  /** One reward tier's review entry (rendered in confidence order below). */
+  const renderTier = (i: number) => {
+    const tier = draft?.rewardTiers[i];
+    if (!tier) return null;
+    const key = `rewardTiers.${i}` as const;
+    const label = r.tier.replace("{number}", String(i + 1));
+    return (
+      <li key={key} className="rounded-md border border-line bg-white p-3">
+        <fieldset className="flex flex-col gap-2" disabled={!open}>
+          <legend className="text-start font-semibold">
+            {label}
+            {confidenceMark(key)}
+          </legend>
+          <p className="text-start">
+            {messages.rewardTiers.reward[tier.rewardType]} ·{" "}
+            {messages.rewardTiers.category[tier.spendingCategory]} ·{" "}
+            <bdi dir="ltr">
+              {tier.rate} {tier.rateUnit}
+              {tier.cap !== null
+                ? ` · cap ${tier.cap}${tier.capPeriod ? `/${tier.capPeriod}` : ""}`
+                : ""}
+              {tier.minSpend !== null ? ` · min ${tier.minSpend}` : ""}
+            </bdi>
+          </p>
+          {tier.condition && (
+            <p className="text-start text-label" dir={textDir}>
+              {tier.condition}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-4">
+            {(["accept", "reject"] as const).map((decision) => (
+              <label key={decision} className="inline-flex min-h-11 items-center gap-2">
+                <input
+                  type="radio"
+                  name={`decision:${key}`}
+                  value={decision}
+                  defaultChecked={review[key]?.decision === decision}
+                />
+                {r[decision]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </li>
+    );
+  };
+  /** The confidence mark beside a field's name (S-33): advisory, never a decision. */
+  const confidenceMark = (key: ReviewKey) => {
+    const c = payload.confidence?.[key];
+    if (!c) return null;
+    return (
+      <span
+        data-confidence={c.level}
+        className={`ms-2 rounded-sm px-2 py-0.5 text-label font-normal ${
+          c.level === "low"
+            ? "border-2 border-graphite font-semibold"
+            : "border border-line text-platinum-deep"
+        }`}
+      >
+        {r.confidence.level[c.level]}
+        {c.reasons.length > 0 &&
+          ` · ${c.reasons.map((reason) => r.confidence.reason[reason]).join("; ")}`}
+      </span>
+    );
+  };
 
   return (
     <section aria-labelledby="review-heading" className="flex flex-col gap-6">
@@ -198,6 +268,13 @@ export default async function ReviewRequestPage({
               <div className="flex flex-col gap-1">
                 <h2 className="text-h2 font-semibold text-start">{r.fieldsHeading}</h2>
                 <p className="text-start text-label text-platinum-deep">{r.fieldsHint}</p>
+                {payload.confidence && (
+                  <p className="text-start text-label">
+                    {lowCount > 0
+                      ? r.confidence.orderedLow.replace("{count}", String(lowCount))
+                      : r.confidence.ordered}
+                  </p>
+                )}
                 <p className="text-start text-label font-medium" aria-live="polite">
                   {r.progress
                     .replace("{decided}", String(decided))
@@ -205,7 +282,10 @@ export default async function ReviewRequestPage({
                 </p>
               </div>
               <ol className="flex flex-col gap-3">
-                {EXTRACTED_SCALAR_FIELDS.map((key) => {
+                {order.map((ordered) => {
+                  if (ordered.startsWith("rewardTiers."))
+                    return renderTier(Number(ordered.slice("rewardTiers.".length)));
+                  const key = ordered as ExtractedScalarField;
                   const entry = review[key];
                   const label = fieldLabel(r.fields, key);
                   const choices = CHOICES[key];
@@ -214,7 +294,10 @@ export default async function ReviewRequestPage({
                   return (
                     <li key={key} className="rounded-md border border-line bg-white p-3">
                       <fieldset className="flex flex-col gap-2" disabled={!open}>
-                        <legend className="text-start font-semibold">{label}</legend>
+                        <legend className="text-start font-semibold">
+                          {label}
+                          {confidenceMark(key)}
+                        </legend>
                         <p
                           className="whitespace-pre-line text-start"
                           dir={choices ? undefined : textDir}
@@ -272,49 +355,6 @@ export default async function ReviewRequestPage({
                             />
                           )}
                         </label>
-                      </fieldset>
-                    </li>
-                  );
-                })}
-                {draft.rewardTiers.map((tier, i) => {
-                  const key = `rewardTiers.${i}` as const;
-                  const label = r.tier.replace("{number}", String(i + 1));
-                  return (
-                    <li key={key} className="rounded-md border border-line bg-white p-3">
-                      <fieldset className="flex flex-col gap-2" disabled={!open}>
-                        <legend className="text-start font-semibold">{label}</legend>
-                        <p className="text-start">
-                          {messages.rewardTiers.reward[tier.rewardType]} ·{" "}
-                          {messages.rewardTiers.category[tier.spendingCategory]} ·{" "}
-                          <bdi dir="ltr">
-                            {tier.rate} {tier.rateUnit}
-                            {tier.cap !== null
-                              ? ` · cap ${tier.cap}${tier.capPeriod ? `/${tier.capPeriod}` : ""}`
-                              : ""}
-                            {tier.minSpend !== null ? ` · min ${tier.minSpend}` : ""}
-                          </bdi>
-                        </p>
-                        {tier.condition && (
-                          <p className="text-start text-label" dir={textDir}>
-                            {tier.condition}
-                          </p>
-                        )}
-                        <div className="flex flex-wrap gap-4">
-                          {(["accept", "reject"] as const).map((decision) => (
-                            <label
-                              key={decision}
-                              className="inline-flex min-h-11 items-center gap-2"
-                            >
-                              <input
-                                type="radio"
-                                name={`decision:${key}`}
-                                value={decision}
-                                defaultChecked={review[key]?.decision === decision}
-                              />
-                              {r[decision]}
-                            </label>
-                          ))}
-                        </div>
                       </fieldset>
                     </li>
                   );

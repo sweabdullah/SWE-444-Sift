@@ -100,9 +100,25 @@ export const extractedCardSchema = z
 export type ExtractedCard = z.output<typeof extractedCardSchema>;
 export type ExtractedTier = z.output<typeof extractedTierSchema>;
 
-/** The JSON Schema sent to the model as its required response format. */
+/**
+ * The JSON Schema sent to the model as its required response format: the card, plus the model's
+ * own confidence in each field (SFT-69 S-33). The confidence sits beside the card, not in it:
+ * `validateExtraction` lifts it out before the strict card check, so nothing downstream (diffs,
+ * approval, the card form) ever sees it, and a provider that leaves it out still validates.
+ */
 export function extractionJsonSchema(): Record<string, unknown> {
-  return z.toJSONSchema(extractedCardSchema, { target: "draft-2020-12", unrepresentable: "any" });
+  const card = z.toJSONSchema(extractedCardSchema, {
+    target: "draft-2020-12",
+    unrepresentable: "any",
+  }) as { properties: Record<string, unknown>; required: string[] };
+  const { $schema: _ignored, ...confidence } = z.toJSONSchema(reportedConfidenceSchema, {
+    target: "draft-2020-12",
+  }) as Record<string, unknown>;
+  return {
+    ...card,
+    properties: { ...card.properties, confidence },
+    required: [...card.required, "confidence"],
+  };
 }
 
 /**
@@ -135,12 +151,51 @@ export function draftField(draft: ExtractedCard, field: ExtractedScalarField): u
   return draft[field as Exclude<ExtractedScalarField, `fees.${string}`>];
 }
 
+// ─── Confidence (SFT-69 S-33) ───────────────────────────────────────────────
+
+export const CONFIDENCE_LEVELS = ["low", "medium", "high"] as const;
+export type ConfidenceLevel = (typeof CONFIDENCE_LEVELS)[number];
+
+/** What the model rates: every scalar field, and its reward tiers as a whole. */
+export type ConfidenceKey = ExtractedScalarField | "rewardTiers";
+
+/**
+ * The model's rating of each field: how sure it is that the value (or the null) is what the page
+ * states. Advisory only. It orders the administrator's review and never approves anything.
+ */
+export const reportedConfidenceSchema = z
+  .object(
+    Object.fromEntries(
+      [...EXTRACTED_SCALAR_FIELDS, "rewardTiers"].map((key) => [key, z.enum(CONFIDENCE_LEVELS)]),
+    ) as Record<ConfidenceKey, z.ZodEnum<{ low: "low"; medium: "medium"; high: "high" }>>,
+  )
+  .strict();
+
+export type ReportedConfidence = Partial<Record<ConfidenceKey, ConfidenceLevel>>;
+
+/**
+ * Read the model's ratings leniently: a rating that is missing or not one of the three levels is
+ * simply absent. A bad rating never fails an otherwise valid draft.
+ */
+export function readReportedConfidence(value: unknown): ReportedConfidence {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const ratings: ReportedConfidence = {};
+  for (const key of [...EXTRACTED_SCALAR_FIELDS, "rewardTiers"] as ConfidenceKey[]) {
+    const level = (value as Record<string, unknown>)[key];
+    if ((CONFIDENCE_LEVELS as readonly unknown[]).includes(level))
+      ratings[key] = level as ConfidenceLevel;
+  }
+  return ratings;
+}
+
 export type ExtractionValidation =
   | {
       ok: true;
       draft: ExtractedCard;
       /** REQUIRED_FOR_PUBLICATION fields the page did not state: complete by hand. */
       missingFields: string[];
+      /** The model's own rating of each field (S-33); empty when it gave none. */
+      reportedConfidence?: ReportedConfidence;
     }
   | {
       ok: false;
@@ -162,6 +217,13 @@ export function validateExtraction(raw: unknown): ExtractionValidation {
       return { ok: false, errors: [`(root): not valid JSON (${(error as Error).message})`] };
     }
   }
+  // The confidence ratings sit beside the card (S-33): lift them out before the strict check.
+  let reportedConfidence: ReportedConfidence = {};
+  if (value && typeof value === "object" && !Array.isArray(value) && "confidence" in value) {
+    const { confidence, ...card } = value as Record<string, unknown>;
+    reportedConfidence = readReportedConfidence(confidence);
+    value = card;
+  }
   const result = extractedCardSchema.safeParse(value);
   if (!result.success) {
     return {
@@ -176,7 +238,7 @@ export function validateExtraction(raw: unknown): ExtractionValidation {
   const missingFields = REQUIRED_FOR_PUBLICATION.filter(
     (field) => draftField(draft, field) === null,
   );
-  return { ok: true, draft, missingFields: [...missingFields] };
+  return { ok: true, draft, missingFields: [...missingFields], reportedConfidence };
 }
 
 /** Some models wrap JSON in a ```json fence even when asked not to. That is not a repair. */
