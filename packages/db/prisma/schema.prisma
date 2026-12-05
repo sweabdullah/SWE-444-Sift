@@ -500,6 +500,8 @@ model CrawlRun {
   candidatesFound Int            @default(0) @map("candidates_found")
   /// Pending requests this run created (SFT-70).
   requestsCreated Int            @default(0) @map("requests_created")
+  /// Card pages the content-hash pre-check did not re-extract: unchanged since approval (SFT-75).
+  pagesSkipped    Int            @default(0) @map("pages_skipped")
   errorCount      Int            @default(0) @map("error_count")
   /// [{ url, detail }], at most 200; errorCount has the full count. Partial unique index
   /// crawl_run_one_running_per_bank allows one running run per bank (migration SQL).
