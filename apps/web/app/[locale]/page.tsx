@@ -14,6 +14,7 @@ import { HomeHero, type HeroCard } from "@/components/HomeHero";
 import { formatDate } from "@/lib/format";
 import { cardHref } from "@/lib/catalogue";
 import { findFilterRecoveries, loadCataloguePage } from "@/lib/catalogue-page";
+import { loadHeroBankCard } from "@/lib/hero-bank";
 import {
   catalogueHref,
   hasActiveFilters,
@@ -62,18 +63,25 @@ export default async function HomePage({
   const sort = parseSort(query);
   const requestedPage = parsePage(query);
   const filtered = hasActiveFilters(filters);
-  const [{ catalogue, unknownFeeCount, unknownIncomeCount, unknownShariaCount }, selection] =
-    await Promise.all([
-      loadCataloguePage(locale, filters, sort, requestedPage),
-      loadSelectionState(locale),
-    ]);
+  const [
+    { catalogue, unknownFeeCount, unknownIncomeCount, unknownShariaCount },
+    selection,
+    heroBankCard,
+  ] = await Promise.all([
+    loadCataloguePage(locale, filters, sort, requestedPage),
+    loadSelectionState(locale),
+    // The English hero's featured bank (Al Rajhi), looked up alongside the page.
+    loadHeroBankCard(locale),
+  ]);
   // Nothing matched: find which filter to name and offer to remove (SFT-24).
   const recoveries =
     filtered && catalogue.total === 0 ? await findFilterRecoveries(locale, filters) : [];
   const returnTo = currentPath(`/${locale}`, query);
   const cards = catalogue.items;
-  // The hero walks through one real card: the first on this page with a published fee and rate.
-  const featured = cards.find((c) => c.annualFee !== null && c.rewardRate !== null) ?? null;
+  // The hero walks through one real card with a published fee and rate. In English it is an
+  // Al Rajhi Bank card once one is published; otherwise (and in Arabic) the first on this page.
+  const complete = (c: (typeof cards)[number]) => c.annualFee !== null && c.rewardRate !== null;
+  const featured = heroBankCard ?? cards.find(complete) ?? null;
   const heroCard: HeroCard | null = featured && {
     name: featured.name,
     bankName: featured.bankName,

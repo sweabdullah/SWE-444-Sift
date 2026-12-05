@@ -36,6 +36,8 @@ vi.mock("@sift/db", () => ({
   countUnknownValueCards: vi.fn(),
   findCatalogueCards: vi.fn(),
 }));
+// The English hero's bank lookup has its own test (lib/hero-bank.test.ts).
+vi.mock("@/lib/hero-bank", () => ({ loadHeroBankCard: async () => null }));
 vi.mock("@/components/LocaleSwitch", () => ({ LocaleSwitch: () => null }));
 
 describe("catalogue to detail navigation", () => {
