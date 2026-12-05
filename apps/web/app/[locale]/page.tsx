@@ -14,9 +14,9 @@ import { HomeHero, type HeroCard } from "@/components/HomeHero";
 import { formatDate } from "@/lib/format";
 import { cardHref } from "@/lib/catalogue";
 import { findFilterRecoveries, loadCataloguePage } from "@/lib/catalogue-page";
+import { loadHeroBankCard } from "@/lib/hero-bank";
 import {
   catalogueHref,
-  FILTER_PARAMS,
   hasActiveFilters,
   parseFilters,
   withoutFilter,
@@ -66,19 +66,12 @@ export default async function HomePage({
   const [
     { catalogue, unknownFeeCount, unknownIncomeCount, unknownShariaCount },
     selection,
-    heroBankPage,
+    heroBankCard,
   ] = await Promise.all([
     loadCataloguePage(locale, filters, sort, requestedPage),
     loadSelectionState(locale),
-    // The English hero's bank, looked up alongside the page (see HERO_BANK_HOST).
-    locale === "en"
-      ? loadCataloguePage(
-          locale,
-          parseFilters({ [FILTER_PARAMS.search]: HERO_BANK_SEARCH_EN }),
-          "fee",
-          1,
-        )
-      : null,
+    // The English hero's featured bank (Al Rajhi), looked up alongside the page.
+    loadHeroBankCard(locale),
   ]);
   // Nothing matched: find which filter to name and offer to remove (SFT-24).
   const recoveries =
@@ -88,9 +81,6 @@ export default async function HomePage({
   // The hero walks through one real card with a published fee and rate. In English it is an
   // Al Rajhi Bank card once one is published; otherwise (and in Arabic) the first on this page.
   const complete = (c: (typeof cards)[number]) => c.annualFee !== null && c.rewardRate !== null;
-  const heroBankCard = heroBankPage?.catalogue.items.find(
-    (c) => complete(c) && c.registeredSiteUrls.some((url) => hostOf(url) === HERO_BANK_HOST),
-  );
   const featured = heroBankCard ?? cards.find(complete) ?? null;
   const heroCard: HeroCard | null = featured && {
     name: featured.name,
@@ -279,10 +269,6 @@ export default async function HomePage({
     </div>
   );
 }
-
-/** The bank the English hero features, by its registered site and its English name. */
-const HERO_BANK_HOST = "alrajhibank.com.sa";
-const HERO_BANK_SEARCH_EN = "Al Rajhi";
 
 /** The source page's site, without "www.", for the hero's one-line provenance. */
 function hostOf(url: string): string | null {

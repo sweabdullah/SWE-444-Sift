@@ -13,6 +13,8 @@ vi.mock("@/lib/selection-state", () => ({
 vi.mock("@/app/[locale]/compare/actions", () => ({ updateComparison: async () => {} }));
 vi.mock("@/app/[locale]/shortlist/actions", () => ({ updateShortlist: async () => {} }));
 vi.mock("@sift/db", () => db);
+// The English hero's bank lookup has its own test (lib/hero-bank.test.ts).
+vi.mock("@/lib/hero-bank", () => ({ loadHeroBankCard: async () => null }));
 vi.mock("@/components/LocaleSwitch", () => ({ LocaleSwitch: () => null }));
 import HomePage from "../app/[locale]/page";
 

@@ -36,6 +36,8 @@ vi.mock("@sift/db", () => ({
   countUnknownValueCards: vi.fn(),
   findCatalogueCards: vi.fn(),
 }));
+// The English hero's bank lookup has its own test (lib/hero-bank.test.ts).
+vi.mock("@/lib/hero-bank", () => ({ loadHeroBankCard: async () => null }));
 vi.mock("@/components/LocaleSwitch", () => ({ LocaleSwitch: () => null }));
 
 describe("catalogue to detail navigation", () => {
@@ -116,10 +118,8 @@ describe("catalogue to detail navigation", () => {
           sharia: true,
         };
         // The database gets the filters, the sort and one page's LIMIT/OFFSET; no slicing here.
-        // Once for the page; in English once more for the hero's featured bank (Al Rajhi).
-        expect(findCatalogueCards).toHaveBeenCalledTimes(locale === "en" ? 2 : 1);
-        expect(findCatalogueCards).toHaveBeenNthCalledWith(
-          1,
+        expect(findCatalogueCards).toHaveBeenCalledTimes(1);
+        expect(findCatalogueCards).toHaveBeenCalledWith(
           locale,
           filters,
           "fee",
@@ -219,10 +219,6 @@ describe("SFT-24: recovering from filters that match nothing", () => {
       params: Promise.resolve({ locale: "en" }),
       searchParams: Promise.resolve({ reward: "miles" }),
     });
-    // The page's own count only; the other call is the English hero's bank lookup.
-    const pageCounts = vi
-      .mocked(countCatalogueCards)
-      .mock.calls.filter(([, filters]) => filters.search === "");
-    expect(pageCounts).toHaveLength(1);
+    expect(countCatalogueCards).toHaveBeenCalledTimes(1);
   });
 });
