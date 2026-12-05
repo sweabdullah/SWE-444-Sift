@@ -9,6 +9,8 @@ import { CardProvenance } from "@/components/CardProvenance";
 import { CardActions } from "@/components/CardActions";
 import { CompareTray } from "@/components/CompareTray";
 import { Riyal } from "@/components/Riyal";
+import { BankLogo } from "@/components/BankLogo";
+import { HomeHero } from "@/components/HomeHero";
 import { cardHref } from "@/lib/catalogue";
 import { findFilterRecoveries, loadCataloguePage } from "@/lib/catalogue-page";
 import {
@@ -88,12 +90,8 @@ export default async function HomePage({
           ariaLabel={t("localeSwitch.ariaLabel")}
         />
       </header>
-      <main className="flex flex-1 flex-col gap-10 pt-10 pb-16">
-        <div>
-          {/* Marketing headline (32px): the only place the display serif is used. */}
-          <h1 className="font-display text-h1 text-start">{t("home.title")}</h1>
-          <p className="mt-3 max-w-xl text-start text-platinum-deep">{t("home.tagline")}</p>
-        </div>
+      <main className="flex flex-1 flex-col gap-12 pt-4 pb-16">
+        <HomeHero locale={locale} t={t} publishedCount={catalogue.total} />
 
         <section aria-labelledby="catalogue-heading" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
@@ -188,36 +186,37 @@ export default async function HomePage({
                 {cards.map((card) => (
                   <li
                     key={card.id}
-                    className="flex flex-col gap-4 rounded-md border border-line bg-white p-5"
+                    className="group flex flex-col gap-3 rounded-md border border-line bg-white p-4 transition-shadow hover:shadow-[0_8px_24px_rgb(28_31_36/0.08)]"
                   >
-                    <div className="flex flex-col gap-1">
-                      <h3 className="text-start font-semibold">
-                        <Link
-                          href={cardHref(locale, card.id)}
-                          className="underline underline-offset-4"
-                        >
-                          {card.name}
-                        </Link>
-                      </h3>
-                      <p className="text-label text-start text-platinum-deep">{card.bankName}</p>
+                    <div className="flex items-center gap-3">
+                      <BankLogo bankName={card.bankName} siteUrls={card.registeredSiteUrls} />
+                      <div className="flex min-w-0 flex-col">
+                        <h3 className="text-start font-semibold leading-snug">
+                          <Link
+                            href={cardHref(locale, card.id)}
+                            className="decoration-ice decoration-2 underline-offset-4 hover:underline"
+                          >
+                            {card.name}
+                          </Link>
+                        </h3>
+                        <p className="truncate text-label text-start text-platinum-deep">
+                          {card.bankName}
+                        </p>
+                      </div>
                     </div>
-                    <dl className="mt-auto flex flex-col gap-2 border-t border-line pt-3">
-                      {/* Headline reward: the card's main reward type. */}
-                      <div className="flex items-baseline justify-between gap-4">
-                        <dt className="shrink-0 text-label text-platinum-deep">
-                          {t("catalogue.rewardTypeLabel")}
-                        </dt>
-                        <dd className="text-end text-label font-semibold">
+                    {/* The essentials, small: reward type, annual fee, reward rate. */}
+                    <dl className="grid grid-cols-3 gap-2 rounded-sm bg-mist p-2.5 text-label">
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <dt className="text-platinum-deep">{t("catalogue.rewardTypeLabel")}</dt>
+                        <dd className="font-semibold">
                           {t(`catalogue.rewardType.${card.rewardType}`)}
                         </dd>
                       </div>
-                      <div className="flex items-baseline justify-between gap-4">
-                        <dt className="shrink-0 text-label text-platinum-deep">
-                          {t("catalogue.annualFee")}
-                        </dt>
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <dt className="text-platinum-deep">{t("catalogue.annualFee")}</dt>
                         <dd className="font-semibold">
                           {card.annualFee === null ? (
-                            <span className="text-label font-normal text-platinum-deep">
+                            <span className="font-normal text-platinum-deep">
                               {t("catalogue.notPublished")}
                             </span>
                           ) : (
@@ -226,17 +225,15 @@ export default async function HomePage({
                         </dd>
                       </div>
                       {/* Always the "up to" figure beside the base rate, whatever the sort. */}
-                      <div className="flex items-baseline justify-between gap-4">
-                        <dt className="shrink-0 text-label text-platinum-deep">
-                          {t("catalogue.rewardRate")}
-                        </dt>
-                        <dd className="text-end">
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <dt className="text-platinum-deep">{t("catalogue.rewardRate")}</dt>
+                        <dd>
                           {card.rewardRate === null ? (
-                            <span className="text-label text-platinum-deep">
+                            <span className="text-platinum-deep">
                               {t("catalogue.rate.notPublished")}
                             </span>
                           ) : (
-                            <span className="text-label font-semibold">
+                            <span className="font-semibold">
                               <RewardRateValue t={t} locale={locale} rate={card.rewardRate} />
                             </span>
                           )}
@@ -248,6 +245,7 @@ export default async function HomePage({
                       registeredSiteUrls={card.registeredSiteUrls}
                       verifiedAt={card.verifiedAt}
                       locale={locale}
+                      compact
                     />
                     <CardActions
                       locale={locale}

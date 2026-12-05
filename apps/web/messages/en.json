@@ -18,7 +18,33 @@
   },
   "home": {
     "title": "Sift",
-    "tagline": "A bilingual catalogue of Saudi credit cards where every figure traces back to the bank that published it."
+    "tagline": "A bilingual catalogue of Saudi credit cards where every figure traces back to the bank that published it.",
+    "hero": {
+      "eyebrow": "Saudi credit cards, side by side",
+      "headlineStart": "Find the card that fits you, with every figure",
+      "headlineHighlight": "traced to its bank",
+      "headlineEnd": ".",
+      "browse": "Browse the cards",
+      "compare": "Compare cards",
+      "statCards": "published cards",
+      "statCompare": "cards side by side",
+      "statLanguages": "languages, one catalogue",
+      "points": {
+        "source": {
+          "title": "Straight from the bank",
+          "body": "Every fee and reward links to the page the bank published it on, with the date we last checked."
+        },
+        "compare": {
+          "title": "Compare in one table",
+          "body": "Pick up to four cards and see fees, rewards and requirements next to each other."
+        },
+        "neutral": {
+          "title": "No sponsored rankings",
+          "body": "Cards are listed alphabetically. Sift never orders cards by who pays."
+        }
+      },
+      "sampleCard": "Sample card"
+    }
   },
   "catalogue": {
     "heading": "Published cards",
