@@ -1,7 +1,6 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { BankLogo } from "@/components/BankLogo";
-import { ScrollStage } from "@/components/ScrollStage";
 import type { Locale, Translator } from "@/lib/i18n";
 
 /** A real published card, already formatted by the page, that the hero walks through. */
@@ -16,16 +15,10 @@ export interface HeroCard {
   verified: string | null;
 }
 
-/** Fades and lifts an element in once the scroll progress passes `start`. */
-function reveal(start: number): CSSProperties {
-  const t = `clamp(0, calc((var(--p) - ${start}) * 6), 1)`;
-  return { opacity: t, transform: `translateY(calc((1 - ${t}) * 14px))` };
-}
-
 /**
- * The home page's first screen: dark, full width, as tall as the window. While the visitor
- * scrolls through it, one real card from the catalogue turns to face them and its figures appear
- * one by one, each with the bank page it came from. That is the product in one screen.
+ * The home page's first screen: dark and full width, with one real card from the catalogue and
+ * its figures, each with the bank page it came from. That is the product in one screen. Still:
+ * nothing moves.
  */
 export function HomeHero({
   locale,
@@ -38,18 +31,17 @@ export function HomeHero({
   publishedCount: number;
   card: HeroCard | null;
 }) {
-  const sign = locale === "ar" ? 1 : -1;
   const figures = card
     ? [
-        { label: t("catalogue.annualFee"), value: card.annualFee, start: 0.18 },
-        { label: t("catalogue.rewardRate"), value: card.reward, start: 0.38 },
-        { label: t("catalogue.rewardTypeLabel"), value: card.rewardType, start: 0.58 },
+        { label: t("catalogue.annualFee"), value: card.annualFee },
+        { label: t("catalogue.rewardRate"), value: card.reward },
+        { label: t("catalogue.rewardTypeLabel"), value: card.rewardType },
       ]
     : [];
 
   return (
-    <ScrollStage className={`bg-graphite text-mist ${card ? "h-[260vh]" : ""}`}>
-      <div className="sticky top-0 flex min-h-dvh items-center overflow-hidden">
+    <section className="bg-graphite text-mist">
+      <div className="relative flex items-center overflow-hidden">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
@@ -90,25 +82,11 @@ export function HomeHero({
                 {t("home.hero.compare")}
               </Link>
             </div>
-            {card && (
-              <p
-                className="text-label text-muted-dark"
-                style={{ opacity: "clamp(0, calc(1 - var(--p) * 5), 1)" }}
-              >
-                {t("home.hero.scrollHint")} ↓
-              </p>
-            )}
           </div>
 
           {card && (
             <div className="flex flex-col items-center gap-8 lg:items-start">
-              {/* The card turns from a tilt to face the visitor as the page scrolls. */}
-              <div
-                className="w-full max-w-sm"
-                style={{
-                  transform: `perspective(1200px) rotateX(calc((1 - var(--p)) * 22deg)) rotateZ(calc((1 - var(--p)) * ${sign * 9}deg)) translateY(calc((1 - var(--p)) * 30px))`,
-                }}
-              >
+              <div className="w-full max-w-sm">
                 <div className="relative aspect-[1.586] rounded-lg border border-line-dark bg-surface p-5 shadow-float-lg">
                   <div className="flex items-start justify-between gap-3">
                     <BankLogo bankName={card.bankName} siteUrls={card.siteUrls} size={36} />
@@ -129,7 +107,6 @@ export function HomeHero({
                 {figures.map((f) => (
                   <div
                     key={f.label}
-                    style={reveal(f.start)}
                     className="flex items-baseline justify-between gap-4 border-b border-line-dark py-3"
                   >
                     <dt className="text-label text-muted-dark">{f.label}</dt>
@@ -137,7 +114,7 @@ export function HomeHero({
                   </div>
                 ))}
                 {(card.sourceHost || card.verified) && (
-                  <div style={reveal(0.76)} className="pt-3 text-label text-muted-dark">
+                  <div className="pt-3 text-label text-muted-dark">
                     <dt className="sr-only">{t("provenance.source")}</dt>
                     <dd>
                       {card.sourceHost && (
@@ -155,6 +132,6 @@ export function HomeHero({
           )}
         </div>
       </div>
-    </ScrollStage>
+    </section>
   );
 }
